@@ -15,7 +15,7 @@
 
 <br><br>
 
-[Results](#results-so-far) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Connect your agent](#connect-your-agent) · [Compare browsers](#compare-browsers) · [Consumer assistants](#consumer-assistants) · [Known limits](#known-limits)
+[Results](#results-so-far) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Connect your agent](#connect-your-agent) · [Compare browsers](#compare-browsers) · [Compare models](#compare-models) · [Consumer assistants](#consumer-assistants) · [Known limits](#known-limits)
 
 </div>
 
@@ -239,6 +239,7 @@ Connect to `browser.cdp_url` and shop in that browser. Playwright (`connect_over
 - `reported_total`: the order total the agent read. Checked against the page.
 - `evidence`: files the agent saved into `evidence_dir`. Required on the reported track.
 - `steps` and `cost_usd` are optional and appear in the report as given.
+- `usage` is optional: the model tokens the run used, as `input_tokens`, `cached_input_tokens`, `cache_write_tokens` and `output_tokens`. The [model board](#compare-models) prices a run from these.
 
 The parser also accepts the result wrapped inside another object, or as a JSON string inside one, so most frameworks need no shim.
 
@@ -268,6 +269,8 @@ Anchor session settings live in [`configs/anchor/`](configs/anchor/). Each file 
 | `residential.json` | Stealth with a residential IP |
 | `mac.json` | The browser runs on a real Mac, with a US proxy and captcha solving |
 | `mac-uk.json` | Mac hardware leaving from a UK address |
+| `cloud-recommended.json`, `cloud-recommended-uk.json` | The cloud session Anchor's [stealth page](https://docs.anchorbrowser.io/essentials/stealth) recommends for sites that block automation: Anchor proxy, captcha solving, extra stealth, HTTP cache kept, ad and popup blockers off |
+| `mac-recommended.json`, `mac-recommended-uk.json` | The Mac session the same page recommends: Mac hardware, Anchor proxy, captcha solving, a 1920 by 1080 window |
 
 ```sh
 npm run bench -- run --agent my-agent.json --browser anchor --anchor-config configs/anchor/mac.json
@@ -279,9 +282,10 @@ What each file needs from your Anchor plan, going by the Anchor docs:
 |---|---|
 | `default.json` | Any plan, Free included |
 | `stealth.json`, `stealth-uk.json`, `residential.json` | Growth. Extra stealth is a Growth feature and only works with the Anchor proxy on. Captcha solving and picking a proxy country need Starter or higher |
-| `mac.json`, `mac-uk.json` | Mac hardware has to be enabled for your project. Ask Anchor |
+| `mac.json`, `mac-uk.json`, `mac-recommended.json`, `mac-recommended-uk.json` | Mac hardware, up to 5 sessions at once per project by default |
+| `cloud-recommended.json`, `cloud-recommended-uk.json` | Growth, for the same reasons as `stealth.json` |
 
-Free allows 5 sessions at once and 5 new sessions a minute. The harness waits and tries again when Anchor answers 429.
+Free allows 5 sessions at once and 5 new sessions a minute. The harness waits and tries again when Anchor answers 429, or 503 when no Mac is free.
 
 A full run with the reference agent and the stealth settings on one store:
 
@@ -331,6 +335,56 @@ Before any agent runs, it helps to know which stores let a browser in at all. Ea
 | Anchor, Mac hardware | 28 of 30 | [`configs/anchor/mac.json`](configs/anchor/mac.json) |
 
 One visit per cell. The label on each store is the lightest Anchor setup that opened it, which is the cheapest place to start. Opening the start page is not the same as staying in: `target.com` and `wayfair.com` opened on Mac hardware here and showed a bot wall again during the full agent run. Rebuild this for your own network with `examples/agents/open-only.json`.
+
+## Compare models
+
+The harness can also hold the browser still and change the model. `examples/model-agent.ts` is the tool loop of `examples/llm-agent.ts` with the model behind an adapter. Every model gets the same prompt, the same seven tools, the same step limit and the same time limit. The agent keeps the whole history of a run and never edits it, and it reports the tokens each run used.
+
+Models are listed in [`examples/models.json`](examples/models.json). Each entry names a provider, the API model id and the reasoning effort to ask for:
+
+| `provider` | API the agent calls | Key it reads |
+|---|---|---|
+| `anthropic` | Messages | `ANTHROPIC_API_KEY` |
+| `openai` | Responses | `OPENAI_API_KEY` |
+| `google` | Gemini `generateContent` | `GEMINI_API_KEY` |
+| `fireworks` | Chat Completions | `FIREWORKS_API_KEY` |
+| `openai-chat` | Any Chat Completions endpoint, set with `base_url` and `api_key_env` | the variable you name |
+
+Check an entry before spending browser time on it. This makes two tool calls on a made-up page, with no browser, and prints the tokens it counted:
+
+```sh
+node examples/model-check.ts --model claude-opus-5-6
+```
+
+Then run each model on the same browser setup and build the board:
+
+```sh
+for model in claude-opus-5-6 gpt-6.3-astra; do
+  COMMERCE_BENCH_MODEL=$model npm run bench -- run --agent examples/agents/model.json --label $model \
+    --browser anchor --anchor-configs configs/boards/mac.json --runs 3 --concurrency 2 --out results/board/$model
+done
+
+npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-astra \
+  --models examples/models.json --rates configs/rates/2026-12-28.json --tasks tasks --out results/board
+```
+
+`--anchor-configs` takes a small map, so UK stores leave from a UK address and every model still gets the same browser for the same store. `--concurrency` runs several stores at once. Keep it at or under the number of sessions your Anchor plan allows, and at 5 or under on Mac hardware unless your project has a higher Mac limit. Runs go pass by pass, every store once and then every store again, so one store is never opened by several sessions in the same minute and each pass is a full run of its own.
+
+`board` writes `board.json`, `board.csv` (one row per model), `board-runs.csv` (one row per model per run) and `board-tasks.csv` (passes per store). For each model:
+
+| Column | What it is |
+|---|---|
+| Score | The share of stores passed, worked out for each run and then averaged over the runs. A store passes under the same rule as everywhere else in this harness |
+| Standard error, 95% interval | Over stores. Each store counts once, with its pass share across the runs, so three runs of 30 stores are not read as 90 independent tries |
+| Tokens per task | Uncached input, cached input, cache writes, and output with reasoning included. Kept apart because providers price them apart |
+| Cost per task | Those tokens priced with one dated list-price file in [`configs/rates/`](configs/rates/), the same file for every model |
+| Duration per task | Seconds from the moment the agent gets the task to the moment it returns: mean, median and 90th percentile |
+
+Three rules sit behind those numbers:
+
+- **Failures count. Broken runs do not.** Running out of time or steps, a refusal and a wrong claim are failures. A run where the model API or the harness itself failed is `harness_error`: it is left out, listed, and run again the next time you start the same command.
+- **Tokens, cost and time cover every graded run**, failed ones included. A model that gives up early would otherwise look cheap and fast.
+- **Nothing is averaged across models or tasks to fill a gap.** A model with missing or excluded runs is marked incomplete, with the counts.
 
 ## Two tracks
 
@@ -428,8 +482,8 @@ src/         CLI, probe, grader, report
 tasks/       one file per site
 shoppers/    placeholder shopper details per region
 agents/      agent file templates and the manual agent
-configs/     Anchor session settings, one file per setup
-examples/    reference agents: scripted (mock shop), open-only, Claude loop, assistant bridge
+configs/     Anchor session settings, one file per setup; maps of them per region; list prices per model
+examples/    reference agents: scripted (mock shop), open-only, Claude loop, the model agent and its adapters, assistant bridge
 mockshop/    local store used by selftest, with planted traps
 schema/      JSON Schemas for the task, the result and the leaderboard
 scripts/     builds the store grid image from published results
