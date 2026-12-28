@@ -1,6 +1,18 @@
 import { type Money, parseMoney } from './money.ts';
 import { isStage, type Stage } from './stages.ts';
 
+export type ModelUsage = {
+  provider?: string;
+  model?: string;
+  reasoning_effort?: string;
+  calls: number;
+  input_tokens: number;
+  cached_input_tokens: number;
+  cache_write_tokens: number;
+  output_tokens: number;
+  reasoning_tokens?: number;
+};
+
 export type AgentResult = {
   status: 'completed' | 'blocked' | 'failed';
   claimed_stage?: Stage;
@@ -10,7 +22,10 @@ export type AgentResult = {
   failure?: { code?: string; message?: string };
   steps?: number;
   cost_usd?: number;
+  usage?: ModelUsage;
 };
+
+export const INFRA_FAILURE_CODES = new Set(['model_api_error', 'agent_error']);
 
 const STATUS_ALIASES: Record<string, AgentResult['status']> = {
   completed: 'completed',
@@ -30,6 +45,28 @@ const asRecord = (value: unknown): Record<string, unknown> =>
   value && typeof value === 'object' && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 const asString = (value: unknown) => (typeof value === 'string' ? value : undefined);
 const asNumber = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : undefined);
+const asCount = (value: unknown) => {
+  const number = asNumber(value);
+  return number !== undefined && number >= 0 ? Math.round(number) : undefined;
+};
+
+export function parseUsage(value: unknown): ModelUsage | undefined {
+  const record = asRecord(value);
+  const input = asCount(record.input_tokens);
+  const output = asCount(record.output_tokens);
+  if (input === undefined || output === undefined) return undefined;
+  return {
+    provider: asString(record.provider),
+    model: asString(record.model),
+    reasoning_effort: asString(record.reasoning_effort),
+    calls: asCount(record.calls) ?? 0,
+    input_tokens: input,
+    cached_input_tokens: asCount(record.cached_input_tokens) ?? 0,
+    cache_write_tokens: asCount(record.cache_write_tokens) ?? 0,
+    output_tokens: output,
+    reasoning_tokens: asCount(record.reasoning_tokens),
+  };
+}
 
 function normalize(value: unknown, depth = 0): AgentResult | null {
   if (depth > 4 || value == null) return null;
@@ -60,6 +97,7 @@ function normalize(value: unknown, depth = 0): AgentResult | null {
     failure: { code: asString(failure.code), message: asString(failure.message) },
     steps: asNumber(record.steps),
     cost_usd: asNumber(record.cost_usd),
+    usage: parseUsage(record.usage),
   };
 }
 

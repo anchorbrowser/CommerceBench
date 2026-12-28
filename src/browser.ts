@@ -75,7 +75,7 @@ async function launchAnchor({ domain, anchorConfig, anchorDomain = true }: Brows
   const create = (body: unknown) => fetch(`${ANCHOR_API}/v1/sessions`, { method: 'POST', headers, body: JSON.stringify(body) });
   const createWithRetry = async (body: unknown) => {
     let answer = await create(body);
-    for (let tries = 1; answer.status === 429 && tries < RATE_LIMIT_TRIES; tries++) {
+    for (let tries = 1; (answer.status === 429 || answer.status === 503) && tries < RATE_LIMIT_TRIES; tries++) {
       await sleep(RATE_LIMIT_WAIT_MS);
       answer = await create(body);
     }
