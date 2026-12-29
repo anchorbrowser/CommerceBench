@@ -1,0 +1,8 @@
+{
+  "name": "model-agent",
+  "track": "observed",
+  "adapter": "command",
+  "command": "node --disable-warning=ExperimentalWarning examples/model-agent.ts",
+  "cwd": "../..",
+  "notes": "Reference agent for comparing models: one prompt, one tool set and the same limits for every model. Set COMMERCE_BENCH_MODEL to an entry of examples/models.json and name the row with --label."
+}

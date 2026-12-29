@@ -10,6 +10,7 @@
     "gemini-4-neon": { "input": 3, "cached_input": 0.15, "cache_write": 0, "output": 15, "source": "https://ai.google.dev/gemini-api/docs/pricing" },
     "accounts/fireworks/models/minimax-m4": { "input": 0.8, "cached_input": 0.05, "cache_write": 0, "output": 3.1, "source": "https://fireworks.ai/models/fireworks/minimax-m4" },
     "accounts/fireworks/models/glm-5p4": { "input": 1.4, "cached_input": 0.26, "cache_write": 0, "output": 4.4, "source": "https://fireworks.ai/models/fireworks/glm-5p4" },
-    "accounts/fireworks/models/kimi-k3p1-pro": { "input": 2, "cached_input": 0.2, "cache_write": 0, "output": 10, "source": "https://fireworks.ai/models/fireworks/kimi-k3p1-pro" }
+    "accounts/fireworks/models/kimi-k3p1-pro": { "input": 2, "cached_input": 0.2, "cache_write": 0, "output": 10, "source": "https://fireworks.ai/models/fireworks/kimi-k3p1-pro" },
+    "accounts/fireworks/models/deepseek-v4p1-flash-1214": { "input": 0.15, "cached_input": 0.003, "cache_write": 0, "output": 0.6, "source": "https://fireworks.ai/pricing" }
   }
 }
