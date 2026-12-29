@@ -139,6 +139,7 @@ test('a board scores each run, averages the runs and prices tokens', () => {
   assert.deepEqual(first.per_run_scores, [75, 50, 25]);
   assert.equal(first.score, 50);
   assert.equal(first.complete, true);
+  assert.deepEqual(first.browser_configs, ['mac-recommended.json']);
   assert.equal(first.graded, 12);
   assert.ok(first.ci95 && first.ci95[0] <= 50 && first.ci95[1] >= 50);
   assert.deepEqual(first.tokens_per_task, { input: 1_000, cached_input: 20_000, cache_write: 4_000, output: 2_000, reasoning: 1_500 });

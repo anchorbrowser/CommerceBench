@@ -331,6 +331,7 @@ footer a{color:inherit}
 .g-legend{margin:12px 0 0}
 .g-legend .g-cell{width:18px;height:12px;border-radius:4px}
 .m-note{margin-top:12px;font-size:13.5px;color:var(--muted);max-width:104ch}
+.m-note code{font:500 12.5px var(--mono)}
 @media (max-width:980px){
   .m-wrap{grid-template-columns:1fr}
 }

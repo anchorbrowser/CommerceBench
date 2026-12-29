@@ -127,14 +127,19 @@ export function modelsSection(board, { esc, logo }) {
   const gap = round1(Math.max(...scores) - Math.min(...scores));
   const finding = spread > 1 ? ` The scores sit within ${gap} points of each other. The cost per store differs ${spread}-fold.` : '';
   const rate = board.rate_card ? ` at list prices read on ${day(`${board.rate_card.date}T00:00:00Z`)}` : '';
+  // The board names the session settings files its runs used. The text about the browser follows them.
+  const configs = [...new Set(rows.flatMap((row) => row.browser_configs ?? []))].sort();
+  const onMac = configs.length > 0 && configs.every((config) => config.startsWith('mac'));
+  const browser = onMac ? 'the same Anchor session on Mac hardware' : 'the same Anchor browser session';
+  const settings = configs.length ? ` The session settings are in ${configs.map((config) => `<code>configs/anchor/${esc(config)}</code>`).join(' and ')}.` : '';
   return `<section id="models" class="panel">
-  <div class="panel-head"><h2>Same browser, ${inWords(rows.length)} models: who finishes checkout, and at what cost?</h2><p>Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through the same Anchor session on Mac hardware: ${plural(runs, 'run')} per store${dates}.${finding}</p></div>
+  <div class="panel-head"><h2>Same browser, ${inWords(rows.length)} models: who finishes checkout, and at what cost?</h2><p>Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through ${browser}: ${plural(runs, 'run')} per store${dates}.${finding}</p></div>
   <div class="m-wrap">
   ${plot(rows, esc)}
   ${modelRows(rows, esc)}
   </div>
   <h3 class="g-title">Store by store, model by model</h3>
   ${storeGrid(board, rows, esc, logo)}
-  <p class="m-note">Score is the share of stores passed, averaged over the runs. The interval is over stores, so ${runs * board.tasks.length} runs are not read as ${runs * board.tasks.length} independent tries. Cost is model tokens${rate}, with cached and uncached input priced apart; browser time is not in it. Time runs from the agent getting the task to its answer. Failed runs count in all three. <a href="https://github.com/anchorbrowser/commerce-bench/tree/main/results/published/models">The table behind this section is in the repository.</a></p>
+  <p class="m-note">Score is the share of stores passed, averaged over the runs. The interval is over stores, so ${runs * board.tasks.length} runs are not read as ${runs * board.tasks.length} independent tries. Cost is model tokens${rate}, with cached and uncached input priced apart; browser time is not in it. Time runs from the agent getting the task to its answer. Failed runs count in all three.${settings} <a href="https://github.com/anchorbrowser/commerce-bench/tree/main/results/published/models">The table behind this section is in the repository.</a></p>
 </section>`;
 }

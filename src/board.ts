@@ -31,6 +31,7 @@ export type BoardRow = {
   model: string | null;
   reasoning_effort: string | null;
   browser: string;
+  browser_configs: string[];
   tasks: number;
   runs: number;
   complete: boolean;
@@ -206,6 +207,7 @@ function rowOf(agent: string, all: RunRecord[], tasks: string[], runs: number, o
     model: meta.model ?? usages[0]?.model ?? null,
     reasoning_effort: meta.effort ?? usages[0]?.reasoning_effort ?? null,
     browser: [...new Set(kept.map((record) => record.browser))].join('+'),
+    browser_configs: [...new Set(kept.map((record) => record.browser_config).filter((config): config is string => Boolean(config)))].map((config) => path.basename(config)).sort(),
     tasks: tasks.length,
     runs,
     complete: graded.length === tasks.length * runs,

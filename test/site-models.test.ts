@@ -24,6 +24,7 @@ const row = (label: string, score: number, cost: number | null, passed: Record<s
   per_task: Object.fromEntries(Object.entries(passed).map(([site, count]) => [site, { graded: 2, passed: count }])),
   first_run_at: '2026-12-29T12:00:00.000Z',
   last_run_at: '2026-12-30T02:00:00.000Z',
+  browser_configs: ['mac-recommended-uk.json', 'mac-recommended.json'],
 });
 
 const board = (rows: unknown[]) => ({ runs: 2, tasks: ['a.com', 'b.com'], rate_card: { date: '2026-12-28', currency: 'USD', unit: 'per 1M tokens' }, rows });
@@ -37,7 +38,8 @@ test('the models section draws every model in the plot, the table and the store 
   const html: string = modelsSection(board([row('Model <A>', 75, 0.5, { 'a.com': 2, 'b.com': 1 }), row('Model B', 50, 0.02, { 'a.com': 2, 'b.com': 0 })]), helpers);
   assert.match(html, /<section id="models"/);
   assert.match(html, /Same browser, two models/);
-  assert.match(html, /2 runs per store, 29 December 2026 to 30 December 2026/);
+  assert.match(html, /the same Anchor session on Mac hardware: 2 runs per store, 29 December 2026 to 30 December 2026/);
+  assert.match(html, /<code>configs\/anchor\/mac-recommended-uk\.json<\/code> and <code>configs\/anchor\/mac-recommended\.json<\/code>/);
   assert.match(html, /differs 25-fold/);
   assert.ok(html.includes('Model &lt;A&gt;') && !html.includes('Model <A>'));
   // One dot per model in each of the two drawings of the plot.
@@ -50,7 +52,9 @@ test('the models section draws every model in the plot, the table and the store 
 });
 
 test('a model without a price still gets its table row, and no plot is drawn for one priced model', () => {
-  const html: string = modelsSection(board([row('Model A', 75, 0.5, { 'a.com': 2, 'b.com': 1 }), row('Model B', 50, null, { 'a.com': 1, 'b.com': 0 })]), helpers);
+  const unnamed = { ...row('Model B', 50, null, { 'a.com': 1, 'b.com': 0 }), browser_configs: [] };
+  const html: string = modelsSection(board([{ ...row('Model A', 75, 0.5, { 'a.com': 2, 'b.com': 1 }), browser_configs: [] }, unnamed]), helpers);
+  assert.match(html, /through the same Anchor browser session/);
   assert.doesNotMatch(html, /<svg/);
   assert.equal(html.match(/class="m-row" role="row"/g)?.length, 2);
   assert.match(html, /n\/a/);
