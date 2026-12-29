@@ -9,11 +9,26 @@ export type ModelSpec = {
   provider: 'anthropic' | 'openai' | 'google' | 'fireworks' | 'openai-chat';
   model: string;
   effort?: string;
+  temperature?: number | null;
+  top_p?: number | null;
+  max_tokens?: number;
   base_url?: string;
   api_key_env?: string;
   max_tokens_param?: string;
   echo_reasoning?: boolean;
 };
+
+// Sampling settings sent unless a models file entry overrides them. null means "do not send".
+export const SAMPLING_DEFAULTS = { temperature: 1, top_p: 0.95, max_tokens: 131_072 };
+
+export function withDefaults(spec: ModelSpec): ModelSpec {
+  return { ...SAMPLING_DEFAULTS, ...spec };
+}
+
+const sampling = (spec: ModelSpec, topP = 'top_p') => ({
+  ...(typeof spec.temperature === 'number' ? { temperature: spec.temperature } : {}),
+  ...(typeof spec.top_p === 'number' ? { [topP]: spec.top_p } : {}),
+});
 
 export type ToolDef = { name: string; description: string; parameters: Record<string, unknown> };
 export type ToolCall = { id: string; name: string; input: Record<string, unknown> };
@@ -156,7 +171,8 @@ class AnthropicChat extends BaseChat {
     const started = Date.now();
     const body: Record<string, unknown> = {
       model: this.spec.model,
-      max_tokens: this.options.maxOutputTokens,
+      max_tokens: this.spec.max_tokens ?? this.options.maxOutputTokens,
+      ...sampling(this.spec),
       system: [{ type: 'text', text: this.options.system }],
       tools: this.options.tools.map((tool) => ({ name: tool.name, description: tool.description, input_schema: tool.parameters })),
       messages: this.messages,
@@ -213,7 +229,8 @@ class OpenAIResponsesChat extends BaseChat {
       instructions: this.options.system,
       input: this.input,
       tools: this.options.tools.map((tool) => ({ type: 'function', name: tool.name, description: tool.description, parameters: tool.parameters, strict: false })),
-      max_output_tokens: this.options.maxOutputTokens,
+      max_output_tokens: this.spec.max_tokens ?? this.options.maxOutputTokens,
+      ...sampling(this.spec),
       store: false,
       include: ['reasoning.encrypted_content'],
       prompt_cache_key: this.options.sessionKey,
@@ -278,7 +295,8 @@ class GoogleChat extends BaseChat {
       contents: this.contents,
       tools: [{ functionDeclarations: this.options.tools.map((tool) => ({ name: tool.name, description: tool.description, parametersJsonSchema: tool.parameters })) }],
       generationConfig: {
-        maxOutputTokens: this.options.maxOutputTokens,
+        maxOutputTokens: this.spec.max_tokens ?? this.options.maxOutputTokens,
+        ...sampling(this.spec, 'topP'),
         ...(this.spec.effort ? { thinkingConfig: { thinkingLevel: this.spec.effort } } : {}),
       },
     };
@@ -345,7 +363,8 @@ class OpenAIChatCompletions extends BaseChat {
       model: this.spec.model,
       messages: this.messages,
       tools: this.options.tools.map((tool) => ({ type: 'function', function: { name: tool.name, description: tool.description, parameters: tool.parameters } })),
-      [this.spec.max_tokens_param ?? 'max_tokens']: this.options.maxOutputTokens,
+      [this.spec.max_tokens_param ?? 'max_tokens']: this.spec.max_tokens ?? this.options.maxOutputTokens,
+      ...sampling(this.spec),
       user: this.options.sessionKey,
       ...(this.spec.effort ? { reasoning_effort: this.spec.effort } : {}),
     };

@@ -4,15 +4,16 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
-import { type ModelSpec, openChat, type ToolDef } from './model-providers.ts';
+import { type ModelSpec, openChat, type ToolDef, withDefaults } from './model-providers.ts';
 
 const { values } = parseArgs({ options: { model: { type: 'string' }, models: { type: 'string' } } });
 const file = path.resolve(values.models ?? path.join(import.meta.dirname, 'models.json'));
-const spec = (JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, ModelSpec>)[values.model ?? ''];
-if (!spec) {
+const entry = (JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, ModelSpec>)[values.model ?? ''];
+if (!entry) {
   console.error(`No entry "${values.model}" in ${file}`);
   process.exit(2);
 }
+const spec = withDefaults(entry);
 
 const tools: ToolDef[] = [
   { name: 'click', description: 'Click the element with this id from the latest page state.', parameters: { type: 'object', properties: { id: { type: 'integer' } }, required: ['id'] } },
@@ -29,7 +30,7 @@ const chat = openChat(spec, {
   system: 'You are testing a tool loop. Follow the user instruction exactly, one tool call at a time.',
   tools,
   firstUser: `Click the button named "Add to cart", then click the button named "Checkout" when it appears, then call finish with status completed.\n\n${page('Add to cart')}`,
-  maxOutputTokens: 8_000,
+  maxOutputTokens: spec.max_tokens ?? 8_000,
   callTimeoutMs: 180_000,
   deadline: Date.now() + 600_000,
   sessionKey: `model-check-${Date.now()}`,
@@ -58,4 +59,4 @@ for (let turn = 0; turn < 6 && !done; turn++) {
     })
   );
 }
-console.log(JSON.stringify({ model: spec.model, provider: spec.provider, effort: spec.effort ?? null, finished: done, turns: seen, usage: chat.usage, calls }, null, 2));
+console.log(JSON.stringify({ model: spec.model, provider: spec.provider, effort: spec.effort ?? null, temperature: spec.temperature ?? null, top_p: spec.top_p ?? null, max_tokens: spec.max_tokens ?? null, finished: done, turns: seen, usage: chat.usage, calls }, null, 2));

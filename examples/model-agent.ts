@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from 'playwright';
-import { type Chat, ModelApiError, type ModelSpec, openChat, type ToolDef, type ToolOutput } from './model-providers.ts';
+import { type Chat, ModelApiError, type ModelSpec, openChat, SAMPLING_DEFAULTS, type ToolDef, type ToolOutput, withDefaults } from './model-providers.ts';
 
 type Task = {
   run_id: string;
@@ -23,8 +23,7 @@ type Task = {
 const { values } = parseArgs({ options: { model: { type: 'string' }, models: { type: 'string' } } });
 const MODEL_KEY = values.model ?? process.env.COMMERCE_BENCH_MODEL ?? '';
 const MODELS_FILE = path.resolve(values.models ?? process.env.COMMERCE_BENCH_MODELS ?? path.join(import.meta.dirname, 'models.json'));
-const MAX_STEPS = Number(process.env.COMMERCE_BENCH_MAX_STEPS ?? 45);
-const MAX_OUTPUT_TOKENS = Number(process.env.COMMERCE_BENCH_MAX_OUTPUT_TOKENS ?? 32_000);
+const MAX_STEPS = Number(process.env.COMMERCE_BENCH_MAX_STEPS ?? 100);
 const MODEL_TIMEOUT_MS = 300_000;
 const ACTION_TIMEOUT_MS = 90_000;
 const IDLE_TURNS = 3;
@@ -169,8 +168,9 @@ const failed = (code: string, message: string) => ({ status: 'failed', failure: 
 
 if (!task.browser) emit(failed('stuck_at_start', 'This agent needs the harness browser.'));
 if (!fs.existsSync(MODELS_FILE)) emit(failed('model_api_error', `Models file not found: ${MODELS_FILE}`));
-const spec = (JSON.parse(fs.readFileSync(MODELS_FILE, 'utf8')) as Record<string, ModelSpec>)[MODEL_KEY];
-if (!spec) emit(failed('model_api_error', `No model "${MODEL_KEY}" in ${MODELS_FILE}. Set COMMERCE_BENCH_MODEL or pass --model.`));
+const entry = (JSON.parse(fs.readFileSync(MODELS_FILE, 'utf8')) as Record<string, ModelSpec>)[MODEL_KEY];
+if (!entry) emit(failed('model_api_error', `No model "${MODEL_KEY}" in ${MODELS_FILE}. Set COMMERCE_BENCH_MODEL or pass --model.`));
+const spec = withDefaults(entry);
 
 const browser = await chromium.connectOverCDP(task.browser!.cdp_url);
 const context = browser.contexts()[0];
@@ -203,7 +203,7 @@ try {
     system,
     tools: TOOLS,
     firstUser: `Start. The tab is blank. Open ${task.start_url} first.`,
-    maxOutputTokens: MAX_OUTPUT_TOKENS,
+    maxOutputTokens: SAMPLING_DEFAULTS.max_tokens,
     callTimeoutMs: MODEL_TIMEOUT_MS,
     deadline,
     sessionKey: task.run_id,

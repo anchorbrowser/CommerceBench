@@ -338,9 +338,9 @@ One visit per cell. The label on each store is the lightest Anchor setup that op
 
 ## Compare models
 
-The harness can also hold the browser still and change the model. `examples/model-agent.ts` is the tool loop of `examples/llm-agent.ts` with the model behind an adapter. Every model gets the same prompt, the same seven tools, the same step limit and the same time limit. The agent keeps the whole history of a run and never edits it, and it reports the tokens each run used.
+The harness can also hold the browser still and change the model. `examples/model-agent.ts` is the tool loop of `examples/llm-agent.ts` with the model behind an adapter. Every model gets the same prompt, the same seven tools, the same limit of 100 browser actions and the same time limit. The agent keeps the whole history of a run and never edits it, and it reports the tokens each run used. It asks every model for temperature 1.0, top_p 0.95 and up to 131,072 output tokens per call. Where a provider refuses one of those, the model's entry says so and that setting is left to the provider.
 
-Models are listed in [`examples/models.json`](examples/models.json). Each entry names a provider, the API model id and the reasoning effort to ask for:
+Models are listed in [`examples/models.json`](examples/models.json). Each entry names a provider, the API model id and the reasoning effort to ask for. `temperature`, `top_p` and `max_tokens` override the defaults, and `null` means the setting is not sent:
 
 | `provider` | API the agent calls | Key it reads |
 |---|---|---|
@@ -361,7 +361,7 @@ Then run each model on the same browser setup and build the board:
 ```sh
 for model in claude-opus-5-6 gpt-6.3-astra; do
   COMMERCE_BENCH_MODEL=$model npm run bench -- run --agent examples/agents/model.json --label $model \
-    --browser anchor --anchor-configs configs/boards/mac.json --runs 3 --concurrency 2 --out results/board/$model
+    --browser anchor --anchor-configs configs/boards/mac.json --runs 3 --concurrency 2 --deadline 1800 --out results/board/$model
 done
 
 npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-astra \
