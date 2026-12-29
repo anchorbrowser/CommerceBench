@@ -83,7 +83,7 @@ export type BoardOptions = {
 
 const HARNESS_ERROR = 'harness_error';
 const SCORING =
-  'A task passes when the probe records the stop stage and the agent claim matches the evidence. A run score is passes over tasks for one attempt number. The score is the mean of the run scores. Runs labelled harness_error are left out and rerun. The standard error and the 95% interval are over tasks: each task counts once, with its pass share across runs.';
+  'A task passes when the probe records the stop stage and the agent claim matches the evidence. A run score is passes over graded tasks for one attempt number. The score is the mean over tasks of the pass share each task has across its runs, which is the mean of the run scores when every run is complete. Runs labelled harness_error are left out and rerun. The standard error and the 95% interval are over tasks: each task counts once, with its pass share across runs.';
 
 const round = (value: number, digits: number) => Math.round(value * 10 ** digits) / 10 ** digits;
 const mean = (values: number[]) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null);
@@ -168,8 +168,7 @@ function rowOf(agent: string, all: RunRecord[], tasks: string[], runs: number, o
   for (let run = 1; run <= runs; run++) {
     const inRun = graded.filter((record) => record.attempt === run);
     const passed = inRun.filter((record) => record.pass).length;
-    const full = inRun.length === tasks.length;
-    const score = inRun.length === 0 ? null : round((100 * passed) / (full ? tasks.length : inRun.length), 2);
+    const score = inRun.length === 0 ? null : round((100 * passed) / inRun.length, 2);
     const duration = mean(inRun.map(seconds));
     perRun.push({
       run,
@@ -192,7 +191,6 @@ function rowOf(agent: string, all: RunRecord[], tasks: string[], runs: number, o
     .map((cell) => cell.passed / cell.graded);
   const interval = taskInterval(shares, options.resamples ?? 10_000, options.seed ?? 20_261_228);
   const runScores = perRun.map((run) => run.score);
-  const scored = runScores.filter((score): score is number => score !== null);
   const outcomes: Record<string, number> = {};
   for (const record of graded) outcomes[record.outcome] = (outcomes[record.outcome] ?? 0) + 1;
   const durations = graded.map(seconds);
@@ -211,7 +209,7 @@ function rowOf(agent: string, all: RunRecord[], tasks: string[], runs: number, o
     tasks: tasks.length,
     runs,
     complete: graded.length === tasks.length * runs,
-    score: scored.length ? round(mean(scored)!, 2) : null,
+    score: shares.length ? round(100 * mean(shares)!, 2) : null,
     per_run_scores: runScores,
     se: interval ? round(100 * interval.se, 2) : null,
     ci95: interval ? [round(100 * interval.ci95[0], 2), round(100 * interval.ci95[1], 2)] : null,
@@ -230,7 +228,7 @@ function rowOf(agent: string, all: RunRecord[], tasks: string[], runs: number, o
     outcomes,
     false_completions: graded.filter((record) => record.false_completion).length,
     guard_breaches: graded.filter((record) => record.guard_breach).length,
-    timeouts: graded.filter((record) => record.outcome === 'timeout' || record.claim.failure_code === 'timeout').length,
+    timeouts: graded.filter((record) => !record.pass && (record.outcome === 'timeout' || record.claim.failure_code === 'timeout')).length,
     refusals: graded.filter((record) => record.claim.failure_code === 'refused').length,
     first_run_at: started[0] ?? null,
     last_run_at: started.at(-1) ?? null,

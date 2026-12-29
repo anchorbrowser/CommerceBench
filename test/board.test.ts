@@ -169,6 +169,10 @@ test('harness errors are left out, reruns replace them, and gaps are reported', 
   const board = buildBoard({ records, tasks, runs: 3, resamples: 200 });
   const [row] = board.rows;
   assert.deepEqual(row.per_run_scores, [100, 0, 0]);
+  // Each store passed one of its two graded runs, so the score and its interval agree on 50.
+  assert.equal(row.score, 50);
+  assert.equal(row.se, 0);
+  assert.deepEqual(row.ci95, [50, 50]);
   assert.equal(row.graded, 4);
   assert.equal(row.excluded_harness_errors, 1);
   assert.equal(row.missing, 1);
