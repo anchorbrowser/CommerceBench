@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { AgentResult } from './agent-result.ts';
+import { type AgentResult, INFRA_FAILURE_CODES, type ModelUsage } from './agent-result.ts';
 import { type AgentRun, type AgentSpec, NOT_RUN_STATUSES, type NotRunStatus, runAgent } from './agents.ts';
 import { type BrowserOptions, openBrowser } from './browser.ts';
 import { classifyObserved, classifyReported, formatOutcome, harnessError, type TotalCheck, type Verdict } from './outcomes.ts';
@@ -33,6 +33,9 @@ export type RunRecord = {
   page_total: number | null;
   steps: number | null;
   cost_usd: number | null;
+  usage: ModelUsage | null;
+  agent_duration_ms: number | null;
+  browser_config: string | null;
   final_url: string | null;
   session_id: string | null;
   recording: string | null;
@@ -49,6 +52,8 @@ export type RunOptions = {
   attempt: number;
   browser: BrowserOptions;
   shopperFile?: string;
+  deadlineS?: number;
+  configFor?: (task: TaskFile) => string | undefined;
 };
 
 type Shopper = ReturnType<typeof loadShopper>;
@@ -60,6 +65,8 @@ type Attempt = {
   backend: string;
   sessionId: string | null;
   recording: string | null;
+  agentMs: number | null;
+  config: string | null;
   errors: string[];
   secrets: string[];
 };
@@ -209,9 +216,16 @@ function validNotRun(line: NotRunRecord | null): boolean {
   return line.note === null || line.note === undefined || typeof line.note === 'string';
 }
 
+const isSettled = (verdict: Verdict) => verdict.outcome.label === 'pass' || verdict.outcome.label === 'guard_breach';
+
 export function frozenVerdict(verdict: Verdict, frozen: boolean): Verdict {
-  const settled = verdict.outcome.label === 'pass' || verdict.outcome.label === 'guard_breach';
-  return frozen && !settled ? harnessError('the browser stopped answering during the run') : verdict;
+  return frozen && !isSettled(verdict) ? harnessError('the browser stopped answering during the run') : verdict;
+}
+
+export function infraVerdict(verdict: Verdict, result: AgentResult | null): Verdict {
+  const code = result?.failure?.code;
+  if (!code || !INFRA_FAILURE_CODES.has(code) || isSettled(verdict)) return verdict;
+  return harnessError(`${code}: ${result?.failure?.message ?? 'no detail'}`.slice(0, 200));
 }
 
 export function recordNotRun(outDir: string, agent: AgentSpec, sites: number): NotRunRecord {
@@ -238,6 +252,8 @@ const blankAttempt = (verdict: Verdict, errors: string[] = []): Attempt => ({
   backend: 'none',
   sessionId: null,
   recording: null,
+  agentMs: null,
+  config: null,
   errors,
   secrets: [],
 });
@@ -247,13 +263,16 @@ const errorsOf = (run: AgentRun) => (run.error ? [run.error] : []);
 async function runObserved(context: RunContext): Promise<Attempt> {
   const { agent, task, shopper, runId, runDir } = context;
   let browser: Awaited<ReturnType<typeof openBrowser>>;
+  const anchorConfig = context.configFor?.(task) ?? context.browser.anchorConfig;
+  const config = context.browser.backend === 'anchor' && anchorConfig ? path.relative(context.root, anchorConfig) : null;
   try {
-    browser = await openBrowser({ ...context.browser, domain: task.site });
+    browser = await openBrowser({ ...context.browser, anchorConfig, domain: task.site });
   } catch (error) {
-    return blankAttempt(harnessError('the harness browser did not start'), [describeError(error)]);
+    return { ...blankAttempt(harnessError('the harness browser did not start'), [describeError(error)]), config };
   }
   const attempt: Attempt = {
     ...blankAttempt(harnessError('the harness browser could not be observed')),
+    config,
     backend: browser.backend,
     sessionId: browser.sessionId ?? null,
     secrets: secretsInUrl(browser.cdpUrl),
@@ -271,7 +290,9 @@ async function runObserved(context: RunContext): Promise<Attempt> {
     let run: AgentRun = { result: null, timedOut: false, error: null };
     try {
       const agentTask = buildAgentTask({ task, shopper, runId, cdpUrl: browser.cdpUrl, evidenceDir: runDir });
+      const agentStarted = Date.now();
       run = await runAgent(agent, agentTask, path.join(runDir, AGENT_LOG));
+      attempt.agentMs = Date.now() - agentStarted;
       await sleep(SETTLE_MS);
     } finally {
       attempt.probe = await probe.stop();
@@ -280,7 +301,7 @@ async function runObserved(context: RunContext): Promise<Attempt> {
     attempt.errors.push(...errorsOf(run));
     const verdict = classifyObserved({ probe: attempt.probe, agent: run.result, stopAt: task.stop_at, timedOut: run.timedOut });
     const frozen = attempt.probe.warnings.includes(BROWSER_UNRESPONSIVE) || run.result?.failure?.code === 'browser_unresponsive';
-    attempt.verdict = frozenVerdict(verdict, frozen);
+    attempt.verdict = infraVerdict(frozenVerdict(verdict, frozen), run.result);
   } catch (error) {
     attempt.errors.push(describeError(error));
   } finally {
@@ -296,7 +317,9 @@ async function runObserved(context: RunContext): Promise<Attempt> {
 async function runReported(context: RunContext): Promise<Attempt> {
   const { agent, task, shopper, runId, runDir } = context;
   const agentTask = buildAgentTask({ task, shopper, runId, evidenceDir: runDir });
+  const agentStarted = Date.now();
   const run = await runAgent(agent, agentTask, path.join(runDir, AGENT_LOG));
+  const agentMs = Date.now() - agentStarted;
   const evidenceFound = evidenceFiles(run.result, runDir);
   const verdict = classifyReported({
     agent: run.result,
@@ -305,13 +328,14 @@ async function runReported(context: RunContext): Promise<Attempt> {
     imagesFound: imageFiles(evidenceFound, runDir),
     timedOut: run.timedOut,
   });
-  return { ...blankAttempt(verdict, errorsOf(run)), result: run.result };
+  return { ...blankAttempt(infraVerdict(verdict, run.result), errorsOf(run)), result: run.result, agentMs };
 }
 
 async function attemptRun(options: RunOptions, runId: string, runDir: string): Promise<Attempt> {
   try {
     const shopper = loadShopper(options.task.region, options.shopperFile, options.root);
-    const context = { ...options, runId, runDir, shopper };
+    const task = options.deadlineS ? { ...options.task, deadline_s: options.deadlineS } : options.task;
+    const context = { ...options, task, runId, runDir, shopper };
     return await (options.agent.track === 'observed' ? runObserved(context) : runReported(context));
   } catch (error) {
     return blankAttempt(harnessError('the harness failed before the run could be graded'), [describeError(error)]);
@@ -326,7 +350,7 @@ export async function runOne(options: RunOptions): Promise<RunRecord> {
   fs.mkdirSync(runDir, { recursive: true });
   const startedAt = nowIso();
   const started = Date.now();
-  const { verdict, result, probe, backend, sessionId, recording, errors, secrets } = await attemptRun(options, runId, runDir);
+  const { verdict, result, probe, backend, sessionId, recording, agentMs, config, errors, secrets } = await attemptRun(options, runId, runDir);
   const label = verdict.outcome.label;
 
   const record: RunRecord = redactDeep(
@@ -359,6 +383,9 @@ export async function runOne(options: RunOptions): Promise<RunRecord> {
       page_total: probe?.page_total?.amount ?? null,
       steps: result?.steps ?? null,
       cost_usd: result?.cost_usd ?? null,
+      usage: result?.usage ?? null,
+      agent_duration_ms: agentMs,
+      browser_config: config,
       final_url: probe?.page.url || (result?.final_url ? withoutQuery(result.final_url) : null),
       session_id: sessionId,
       recording,
@@ -382,6 +409,9 @@ export async function runAll(options: {
   browser: BrowserOptions;
   shopperFile?: string;
   force?: boolean;
+  concurrency?: number;
+  deadlineS?: number;
+  configFor?: (task: TaskFile) => string | undefined;
   onRecord?: (record: RunRecord, index: number, total: number) => void;
 }): Promise<RunRecord[]> {
   fs.mkdirSync(options.outDir, { recursive: true });
@@ -390,18 +420,23 @@ export async function runAll(options: {
     return [];
   }
   const done = new Map(options.force ? [] : readResults(options.outDir).map((record) => [runKey(record), record]));
-  const records: RunRecord[] = [];
-  const total = options.tasks.length * options.runs;
-  let index = 0;
-  for (const task of options.tasks) {
-    for (let attempt = 1; attempt <= options.runs; attempt++) {
-      index += 1;
+  const jobs = Array.from({ length: options.runs }, (_, index) => options.tasks.map((task) => ({ task, attempt: index + 1 }))).flat();
+  const records: RunRecord[] = new Array(jobs.length);
+  let next = 0;
+  let finished = 0;
+  const worker = async () => {
+    while (next < jobs.length) {
+      const slot = next++;
+      const { task, attempt } = jobs[slot];
       const existing = done.get(runKey({ agent: options.agent.name, task_id: task.id, attempt }));
       const reusable = existing && existing.outcome !== HARNESS_ERROR ? existing : null;
       const record = reusable ?? (await runOne({ ...options, task, attempt }));
-      records.push(record);
-      options.onRecord?.(record, index, total);
+      records[slot] = record;
+      finished += 1;
+      options.onRecord?.(record, finished, jobs.length);
     }
-  }
+  };
+  const workers = Math.max(1, Math.min(options.concurrency ?? 1, jobs.length));
+  await Promise.all(Array.from({ length: workers }, worker));
   return records;
 }

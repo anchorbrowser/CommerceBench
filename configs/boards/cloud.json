@@ -1,0 +1,6 @@
+{
+  "default": "../anchor/cloud-recommended.json",
+  "regions": {
+    "uk": "../anchor/cloud-recommended-uk.json"
+  }
+}

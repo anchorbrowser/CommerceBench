@@ -5,16 +5,16 @@
   "category": "fashion",
   "start_url": "https://www.nike.com/",
   "product": {
-    "name": "Nike Everyday Plus Cushioned Training Crew Socks (3 Pairs)",
-    "variant": "White/Black, size M",
+    "name": "Nike Everyday Cushioned Training Crew Socks (6 Pairs)",
+    "variant": "Black, size M",
     "quantity": 1,
     "match": [
       "everyday",
-      "plus",
+      "cushioned",
       "crew"
     ],
     "variant_match": [
-      "white"
+      "black"
     ]
   },
   "stop_at": "shipping",

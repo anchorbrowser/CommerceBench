@@ -64,6 +64,49 @@
     },
     "cost_usd": {
       "type": "number"
+    },
+    "usage": {
+      "type": "object",
+      "description": "Model tokens the run used, summed over every model call. Optional. The board prices these with one rate card for every model.",
+      "required": [
+        "input_tokens",
+        "output_tokens"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "model": {
+          "type": "string"
+        },
+        "reasoning_effort": {
+          "type": "string"
+        },
+        "calls": {
+          "type": "number",
+          "description": "Model API calls made."
+        },
+        "input_tokens": {
+          "type": "number",
+          "description": "Input tokens that were neither read from nor written to a prompt cache."
+        },
+        "cached_input_tokens": {
+          "type": "number",
+          "description": "Input tokens read from a prompt cache."
+        },
+        "cache_write_tokens": {
+          "type": "number",
+          "description": "Input tokens written to a prompt cache, where the provider bills them apart."
+        },
+        "output_tokens": {
+          "type": "number",
+          "description": "Output tokens, reasoning tokens included."
+        },
+        "reasoning_tokens": {
+          "type": "number",
+          "description": "The part of output_tokens spent on reasoning, when the provider reports it."
+        }
+      }
     }
   }
 }

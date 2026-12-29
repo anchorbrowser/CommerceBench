@@ -1,0 +1,6 @@
+{
+  "default": "../anchor/mac-recommended.json",
+  "regions": {
+    "uk": "../anchor/mac-recommended-uk.json"
+  }
+}

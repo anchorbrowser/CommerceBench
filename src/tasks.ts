@@ -114,8 +114,15 @@ export function loadTasks(location: string, vars: Record<string, string> = {}): 
   return tasks;
 }
 
+// `override` is one shopper file for every region, or a folder holding <region>.json for the
+// regions it replaces. A region the folder has no file for keeps the bundled shopper.
 export function loadShopper(region: string, override: string | undefined, root: string): Shopper {
-  const file = override ?? path.join(root, 'shoppers', `${region}.json`);
+  const bundled = path.join(root, 'shoppers', `${region}.json`);
+  let file = override ?? bundled;
+  if (override && fs.existsSync(override) && fs.statSync(override).isDirectory()) {
+    const own = path.join(override, `${region}.json`);
+    file = fs.existsSync(own) ? own : bundled;
+  }
   if (!fs.existsSync(file)) throw new Error(`No shopper file for region "${region}" at ${file}`);
   return readJson<Shopper>(file);
 }

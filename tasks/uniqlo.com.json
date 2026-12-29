@@ -5,13 +5,12 @@
   "category": "fashion",
   "start_url": "https://www.uniqlo.com/us/en/",
   "product": {
-    "name": "AIRism Cotton Crew Neck T-Shirt",
+    "name": "SUPIMA Cotton T-Shirt",
     "variant": "White, size M",
     "quantity": 1,
     "match": [
-      "airism",
-      "crew",
-      "neck"
+      "supima",
+      "cotton"
     ],
     "variant_match": [
       "white"
