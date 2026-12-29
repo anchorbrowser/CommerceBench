@@ -176,6 +176,7 @@ async function main() {
     if (!Number.isInteger(runs) || runs < 1) fail('--runs must be a positive integer');
     const backend = (values.browser ?? 'local') as BrowserBackend;
     if (!['local', 'cdp', 'anchor'].includes(backend)) fail('--browser must be local, cdp or anchor');
+    if (concurrency > 1 && (backend === 'cdp' || agent.adapter === 'manual')) fail('--concurrency above 1 needs a browser of its own for every run: use --browser local or anchor, and an agent that is not manual');
     if (backend === 'cdp' && runs * tasks.length > 1) {
       console.log('Note: every run reuses the one browser behind --cdp-url. Clear its state between runs yourself.');
     }
