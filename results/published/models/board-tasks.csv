@@ -1,14 +1,14 @@
-task,GLM 5.4,Claude Opus 5.6,GPT-6.3 Astra,DeepSeek V4.1 Flash (1214),MiniMax M4,Kimi K3.1 Pro
+task,Claude Opus 5.6,GPT-6.3 Astra,DeepSeek V4.1 Flash (1214),MiniMax M4,Kimi K3.1 Pro,GLM 5.4
 amazon.com,0/1,0/1,0/1,0/1,0/1,0/1
 apple.com,1/1,1/1,1/1,1/1,1/1,1/1
-asos.com,0/1,0/1,1/1,1/1,0/1,0/1
-autozone.com,0/1,1/1,0/1,0/1,0/1,1/1
-barnesandnoble.com,1/1,1/1,1/1,1/1,1/1,0/1
+asos.com,0/1,1/1,1/1,0/1,0/1,0/1
+autozone.com,1/1,0/1,0/1,0/1,1/1,0/1
+barnesandnoble.com,1/1,1/1,1/1,1/1,0/1,1/1
 bestbuy.com,1/1,1/1,1/1,1/1,1/1,1/1
 carters.com,1/1,1/1,1/1,1/1,1/1,1/1
 diy.com,1/1,1/1,1/1,1/1,1/1,1/1
 dunelm.com,1/1,1/1,1/1,1/1,1/1,1/1
-ebay.com,0/0,0/1,0/1,0/1,0/1,0/1
+ebay.com,0/1,0/1,0/1,0/1,0/1,0/1
 elfcosmetics.com,1/1,1/1,1/1,1/1,1/1,1/1
 homedepot.com,0/1,0/1,0/1,0/1,0/1,0/1
 hp.com,1/1,1/1,1/1,1/1,1/1,1/1
@@ -16,15 +16,15 @@ ikea.com,1/1,1/1,1/1,1/1,1/1,1/1
 lego.com,1/1,1/1,1/1,1/1,1/1,1/1
 lookfantastic.com,1/1,1/1,1/1,1/1,1/1,1/1
 lululemon.com,1/1,1/1,1/1,1/1,1/1,1/1
-michaels.com,0/0,1/1,1/1,0/1,1/1,1/1
+michaels.com,1/1,1/1,0/1,1/1,1/1,1/1
 microcenter.com,1/1,1/1,1/1,1/1,1/1,1/1
-nike.com,0/0,1/1,1/1,1/1,1/1,1/1
-petsmart.com,0/0,1/1,1/1,1/1,1/1,1/1
-quince.com,0/0,1/1,1/1,1/1,1/1,1/1
+nike.com,1/1,1/1,1/1,1/1,1/1,0/1
+petsmart.com,1/1,1/1,1/1,1/1,1/1,1/1
+quince.com,1/1,1/1,1/1,1/1,1/1,1/1
 sephora.com,1/1,1/1,1/1,1/1,1/1,1/1
-smythstoys.com,0/0,0/1,0/1,0/1,0/1,0/1
+smythstoys.com,0/1,0/1,0/1,0/1,0/1,0/1
 staples.com,1/1,1/1,1/1,1/1,1/1,1/1
-target.com,0/0,0/1,0/1,0/1,0/1,0/1
+target.com,0/1,0/1,0/1,0/1,0/1,0/1
 ulta.com,1/1,1/1,1/1,1/1,1/1,1/1
 uniqlo.com,1/1,1/1,1/1,1/1,1/1,1/1
 walmart.com,0/1,0/1,0/1,0/1,0/1,0/1
