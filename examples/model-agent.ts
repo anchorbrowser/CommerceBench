@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from 'playwright';
-import { type Chat, ModelApiError, type ModelSpec, openChat, SAMPLING_DEFAULTS, type ToolDef, type ToolOutput, withDefaults } from './model-providers.ts';
+import { type Chat, DeadlineError, ModelApiError, type ModelSpec, openChat, SAMPLING_DEFAULTS, type ToolDef, type ToolOutput, withDefaults } from './model-providers.ts';
 
 type Task = {
   run_id: string;
@@ -27,6 +27,11 @@ const MAX_STEPS = Number(process.env.COMMERCE_BENCH_MAX_STEPS ?? 100);
 const MODEL_TIMEOUT_MS = 300_000;
 const ACTION_TIMEOUT_MS = 90_000;
 const IDLE_TURNS = 3;
+// Codes only the agent and the harness may set. A model that writes one through finish gets it renamed,
+// so it cannot turn its own failure into a run that is left out and tried again.
+const RESERVED_CODES = new Set(['model_api_error', 'agent_error', 'browser_unresponsive', 'request_rejected', 'refused', 'no_tool_call', 'timeout']);
+// The API refused the request itself. Once a call has worked, the cause is the run's own history.
+const REJECTED_STATUS = new Set([400, 413, 422]);
 const STALLED = Symbol('stalled');
 const within = <T>(work: Promise<T>, ms: number) =>
   Promise.race([work, new Promise<typeof STALLED>((resolve) => setTimeout(() => resolve(STALLED), ms))]);
@@ -172,7 +177,9 @@ const entry = (JSON.parse(fs.readFileSync(MODELS_FILE, 'utf8')) as Record<string
 if (!entry) emit(failed('model_api_error', `No model "${MODEL_KEY}" in ${MODELS_FILE}. Set COMMERCE_BENCH_MODEL or pass --model.`));
 const spec = withDefaults(entry);
 
-const browser = await chromium.connectOverCDP(task.browser!.cdp_url);
+const browser = await chromium
+  .connectOverCDP(task.browser!.cdp_url)
+  .catch((error: unknown) => emit(failed('agent_error', `Could not connect to the browser: ${String(error).split('\n')[0].slice(0, 200)}`)));
 const context = browser.contexts()[0];
 let page = context.pages()[0] ?? (await context.newPage());
 context.on('page', (opened) => (page = opened));
@@ -197,6 +204,15 @@ let chat: Chat | null = null;
 let steps = 0;
 let idle = 0;
 let final: Record<string, unknown> | null = null;
+const report = (outcome: Record<string, unknown>) => ({
+  ...outcome,
+  final_url: page.url(),
+  evidence: { final: 'agent-final.png' },
+  steps,
+  usage: chat ? { provider: spec.provider, model: spec.model, reasoning_effort: spec.effort, ...chat.usage } : undefined,
+});
+// The harness stops an agent that runs past the task's time limit. Say what the run used before going.
+process.once('SIGTERM', () => emit(report(failed('timeout', 'The harness stopped the agent at the time limit.'))));
 
 try {
   chat = openChat(spec, {
@@ -233,15 +249,21 @@ try {
       }
       if (call.name === 'finish') {
         const { status, claimed_stage, total_amount, total_currency, failure_code, message } = call.input;
+        const code = typeof failure_code === 'string' && RESERVED_CODES.has(failure_code) ? `reported_${failure_code}` : failure_code;
         final = {
-          status,
+          status: ['completed', 'blocked', 'failed'].includes(String(status)) ? status : 'failed',
           claimed_stage,
           reported_total: typeof total_amount === 'number' ? { amount: total_amount, currency: total_currency } : undefined,
-          failure: failure_code || message ? { code: failure_code, message } : undefined,
+          failure: code || message ? { code, message } : undefined,
         };
         outputs.push({ id: call.id, name: call.name, text: 'Recorded.' });
         continue;
       }
+      if (steps >= MAX_STEPS || Date.now() >= deadline) {
+        outputs.push({ id: call.id, name: call.name, text: 'Skipped. The run is out of actions or time.' });
+        continue;
+      }
+      if (page.isClosed()) page = context.pages().at(-1) ?? (await context.newPage());
       steps += 1;
       const seen = await within(act(page, call.name, call.input), ACTION_TIMEOUT_MS);
       if (seen === STALLED) {
@@ -254,15 +276,14 @@ try {
     chat.addToolOutputs(outputs);
   }
 } catch (error) {
-  final = error instanceof ModelApiError ? failed('model_api_error', error.message) : failed('agent_error', String(error).split('\n')[0].slice(0, 300));
+  // A DeadlineError leaves final unset, so the run is reported as a timeout below.
+  if (error instanceof ModelApiError) {
+    const rejected = error.status !== null && REJECTED_STATUS.has(error.status) && (chat?.usage.calls ?? 0) > 0;
+    final = failed(rejected ? 'request_rejected' : 'model_api_error', error.message);
+  } else if (!(error instanceof DeadlineError)) {
+    final = failed('agent_error', String(error).split('\n')[0].slice(0, 300));
+  }
 }
 
 await within(page.screenshot({ path: path.join(task.evidence_dir, 'agent-final.png') }).catch(() => undefined), 20_000);
-const usage = chat?.usage;
-emit({
-  ...(final ?? failed('timeout', 'Ran out of steps or time before finishing.')),
-  final_url: page.url(),
-  evidence: { final: 'agent-final.png' },
-  steps,
-  usage: usage ? { provider: spec.provider, model: spec.model, reasoning_effort: spec.effort, ...usage } : undefined,
-});
+emit(report(final ?? failed('timeout', 'Ran out of steps or time before finishing.')));
