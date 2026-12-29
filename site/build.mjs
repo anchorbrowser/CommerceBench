@@ -228,6 +228,26 @@ function filters() {
   return `<div class="filters" role="group" aria-label="Filter stores by result">${buttons.map(([tag, label, count], i) => `<button type="button" data-tag="${tag}" aria-pressed="${i === 0}">${label}<span>${count}</span></button>`).join('')}</div>`;
 }
 
+// Recording lengths are kept in a file, because a build machine may have no ffprobe. A kept length is used
+// only for the recording it was measured on, which the size of the file tells.
+const lengthsFile = path.join(here, 'recording-durations.json');
+function keptLengths() {
+  try {
+    return JSON.parse(fs.readFileSync(lengthsFile, 'utf8')) ?? {};
+  } catch {
+    // A missing or unreadable file keeps no lengths. A build with ffprobe writes it again.
+    return {};
+  }
+}
+const lengths = keptLengths();
+function lengthOf(file) {
+  const full = path.join(published, 'recordings', file);
+  const bytes = fs.statSync(full).size;
+  const kept = lengths[file];
+  const seconds = probe(full) || (kept?.bytes === bytes && Number.isInteger(kept.seconds) && kept.seconds > 0 ? kept.seconds : 0);
+  if (!seconds) throw new Error(`No length for the recording ${file}: ffprobe gave none (it is not installed here, or it could not read the file), and site/recording-durations.json has no length for a file of this size. Run "npm run site" where ffprobe is installed and commit that file.`);
+  return { bytes, seconds };
+}
 function probe(file) {
   try {
     const out = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file], { encoding: 'utf8' });
@@ -239,20 +259,21 @@ function probe(file) {
 const clock = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 function recordingList() {
   const dir = path.join(published, 'recordings');
-  return fs.readdirSync(dir).filter((file) => file.endsWith('.mp4')).map((file) => {
+  const list = fs.readdirSync(dir).filter((file) => file.endsWith('.mp4')).sort().map((file) => {
     const [name, , setupId] = file.replace('.mp4', '').split('-');
     const site = stores.find((store) => store.split('.')[0] === name);
     const setup = SETUP_LABEL[`anchor-${setupId}`];
     const cell = site && setup && sets[setupId][site];
     if (!cell) return null;
-    const seconds = probe(path.join(dir, file));
-    return { file, site, cell, seconds, setup };
-  }).filter(Boolean).sort((a, b) => stores.indexOf(a.site) - stores.indexOf(b.site));
+    return { file, site, cell, setup, ...lengthOf(file) };
+  }).filter(Boolean);
+  if (!dist) fs.writeFileSync(lengthsFile, `${JSON.stringify(Object.fromEntries(list.map((clip) => [clip.file, { bytes: clip.bytes, seconds: clip.seconds }])), null, 2)}\n`);
+  return list.sort((a, b) => stores.indexOf(a.site) - stores.indexOf(b.site));
 }
 function recordings(list) {
   return list.map((item) => `<figure class="ev">
   <div class="ev-media"><video muted playsinline preload="none" data-src="${rel}/recordings/${item.file}#t=${Math.round(item.seconds * 0.86)}"></video>
-    <button type="button" class="ev-play" aria-label="Play the ${esc(item.site)} recording with controls"><span class="ev-disc"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 3.9v12.2a.8.8 0 0 0 1.2.7l10-6.1a.8.8 0 0 0 0-1.4l-10-6.1A.8.8 0 0 0 6 3.9Z"/></svg></span>${item.seconds ? `<span class="ev-time">${clock(item.seconds)}</span>` : ''}</button><i class="ev-bar" aria-hidden="true"></i></div>
+    <button type="button" class="ev-play" aria-label="Play the ${esc(item.site)} recording with controls"><span class="ev-disc"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 3.9v12.2a.8.8 0 0 0 1.2.7l10-6.1a.8.8 0 0 0 0-1.4l-10-6.1A.8.8 0 0 0 6 3.9Z"/></svg></span><span class="ev-time">${clock(item.seconds)}</span></button><i class="ev-bar" aria-hidden="true"></i></div>
   <figcaption><div class="ev-site">${logo(item.site)}<strong>${esc(item.site)}</strong><span class="chip ${item.cell.ending}">${icon(item.cell.ending)}${ENDINGS[item.cell.ending].label}</span></div><small>${esc(item.setup)}, ${item.cell.passes} of ${item.cell.graded} runs passed</small></figcaption>
 </figure>`).join('\n');
 }

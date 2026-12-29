@@ -221,7 +221,7 @@ test('the section reads a board as the board command writes it', () => {
   assert.doesNotMatch(html, /undefined|NaN|null/);
 });
 
-test('the page builds, and shows the Models section when a board is published', () => {
+test('the page builds, shows the Models section when a board is published, and has a kept length for every recording', () => {
   const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'commerce-bench-site-'));
   execFileSync(process.execPath, [path.join(repo, 'site/build.mjs'), '--dist', dist], { stdio: 'pipe' });
   const page = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
@@ -230,4 +230,9 @@ test('the page builds, and shows the Models section when a board is published', 
   assert.equal(page.includes('<a href="#models">Models</a>'), published);
   assert.equal(page.includes('Every run row of the browser results is in the repository'), published);
   assert.doesNotMatch(page.split('<section id="models"')[1]?.split('</section>')[0] ?? '', /undefined|NaN|null/);
+  // The public build has no ffprobe. It takes each recording's length from the kept file, matched by the file's size.
+  const kept = JSON.parse(fs.readFileSync(path.join(repo, 'site/recording-durations.json'), 'utf8'));
+  for (const file of fs.readdirSync(path.join(dist, 'recordings'))) {
+    assert.equal(kept[file]?.bytes, fs.statSync(path.join(dist, 'recordings', file)).size, `${file} has no kept length: run "npm run site" and commit site/recording-durations.json`);
+  }
 });
