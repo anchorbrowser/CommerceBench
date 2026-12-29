@@ -137,8 +137,9 @@ async function main() {
       const interval = row.ci95 ? ` (95% ${row.ci95[0]} to ${row.ci95[1]})` : '';
       const cost = row.cost_per_task_usd === null ? 'no cost' : `$${row.cost_per_task_usd}/task`;
       const time = row.duration_s ? `${row.duration_s.mean}s/task` : 'no time';
-      const gaps = row.complete ? '' : `, incomplete: ${row.excluded_harness_errors} harness errors, ${row.missing} missing`;
-      console.log(`${row.rank}. ${row.label}: ${row.score ?? 'no score'}${interval}, ${cost}, ${time}${gaps}`);
+      const unscored = row.tasks - row.tasks_graded;
+      const gaps = row.complete ? '' : `, incomplete: ${row.excluded_harness_errors} harness errors, ${row.missing} missing${unscored ? `, ${unscored} tasks with no graded run` : ''}`;
+      console.log(`${row.rank ?? '-'}. ${row.label}: ${row.score ?? 'no score'}${interval}, ${cost}, ${time}${gaps}`);
     }
     console.log(`\nWrote ${Object.values(files).join('\nWrote ')}`);
     return;

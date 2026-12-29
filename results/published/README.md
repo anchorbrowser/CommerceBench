@@ -1,6 +1,6 @@
 # Published results, 25 November 2026
 
-Results from Commerce Bench. One agent, one network per setup, runs from 23 to 25 November 2026. Read the limits at the bottom before quoting anything.
+Results from Commerce Bench. One agent, one network per setup, runs from 23 to 25 November 2026. Read the limits at the bottom before quoting anything. The model board in `models/` is a later and separate set of runs, described in its own section.
 
 ## Files
 
@@ -16,6 +16,7 @@ Results from Commerce Bench. One agent, one network per setup, runs from 23 to 2
 | `index.json` | Runs, passes and stores finished per file, and a list of every batch in `all-runs/` |
 | `all-runs/` | Every run row of every pass, unfiltered. See below |
 | `front-door.json` | Each store start page opened once per browser setup, no agent. `opened`, or the outcome label that came back |
+| `models/` | The model board: one browser setup, several models. `board.json`, `board.csv`, `board-runs.csv` and `board-tasks.csv`, as the `board` command wrote them. Totals only: these runs give the shopper details a store can verify, so their run rows, screenshots and recordings stay out of the repository |
 | `recordings/` | Original Anchor session recordings as MP4, one passing run per store that had one (21 files, named `<store>-<setup>.mp4`, full length and unedited), plus six short GIFs at 10x speed |
 
 Each line of a `.jsonl` file is one run record as described in `schema/`, plus `setup`, `config` and `batch`. Session ids are removed, checkout ids in URLs are replaced with `[id]`, and browser connection URLs are removed.
@@ -41,6 +42,17 @@ The `runs-*.jsonl` files are picked from these batches:
 Some rows in `all-runs/` were produced before the grader and agent fixes made on 24 November 2026. Those fixes read one-page checkouts, checkout totals and addresses shown back as page text correctly, recover from frozen browsers, and make the reference agent list product controls before site menus. Four tasks (`asos.com`, `diy.com`, `hp.com`, `nike.com`) also got a new product that can be bought as written.
 
 On 25 November 2026, after Anchor deployed a fix for sessions that stopped answering, two stores were run again as `rerun-v12`: `diy.com` on the default session and `autozone.com` on the stealth setup. Before the fix, all three `diy.com` default runs and two of the three `autozone.com` stealth runs ended as `harness_error`. None of the six new runs did. `diy.com` passed one run of three, so it is still not finished, and the two failed runs stopped at the cart and at the checkout form. `autozone.com` reached the product page or the cart in each run before the DataDome wall. Six runs are too few to say the freezes are gone everywhere.
+
+## The model board
+
+`models/` compares models in one browser setup. `board.json` names each model, the session settings files, the number of runs per store and the dates of the runs. The columns are explained under "Compare models" in the main README.
+
+- Agent: `examples/model-agent.ts`, one tool-use loop with the same prompt, tools and limits for every model.
+- Browser: the same Anchor session settings for every model, from the files `board.json` names.
+- Shopper: the US shopper has a real phone number in place of the placeholder, because some stores check the number. That is why this folder holds totals only. The run rows, screenshots and recordings of these runs stay out of the repository.
+- A run the harness could not grade is left out and run again. A row that still has a store with no graded run is not ranked.
+
+The two sections below are about the browser results, not the model board.
 
 ## How these were run
 

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { test } from 'node:test';
 import { type ModelUsage, parseAgentResult } from '../src/agent-result.ts';
-import { boardCsv, buildBoard, costOf, quantile, type RateCard, runsCsv, taskInterval, tasksCsv } from '../src/board.ts';
+import { boardCsv, buildBoard, checkRates, costOf, quantile, type RateCard, runsCsv, taskInterval, tasksCsv, writeBoard } from '../src/board.ts';
 import { harnessError, type Verdict } from '../src/outcomes.ts';
 import { infraVerdict, type RunRecord } from '../src/run.ts';
 
@@ -135,10 +138,13 @@ test('a board scores each run, averages the runs and prices tokens', () => {
   );
   const [first, second] = board.rows;
   assert.equal(first.rank, 1);
+  assert.equal(second.rank, 2);
+  assert.equal(first.tasks_graded, 4);
   assert.equal(first.label, 'Model A');
   assert.deepEqual(first.per_run_scores, [75, 50, 25]);
   assert.equal(first.score, 50);
   assert.equal(first.complete, true);
+  assert.deepEqual(first.browser_configs, ['mac-recommended.json']);
   assert.equal(first.graded, 12);
   assert.ok(first.ci95 && first.ci95[0] <= 50 && first.ci95[1] >= 50);
   assert.deepEqual(first.tokens_per_task, { input: 1_000, cached_input: 20_000, cache_write: 4_000, output: 2_000, reasoning: 1_500 });
@@ -181,4 +187,107 @@ test('harness errors are left out, reruns replace them, and gaps are reported', 
   assert.equal(row.timeouts, 1);
   assert.equal(row.per_task['c.com'], undefined);
   assert.equal(row.attempts_with_usage, 4);
+});
+
+test('the score is the mean of each task\u2019s pass share, and the interval is the seeded one', () => {
+  // Pass shares per task: 1, 1, 0, 2/3, 1/3, 1, 0, 1. The mean is 62.5.
+  const passes = [3, 3, 0, 2, 1, 3, 0, 3];
+  const records = passes.flatMap((count, task) => [1, 2, 3].map((attempt) => record('model-a', `t${task}.com`, attempt, attempt <= count)));
+  const [row] = buildBoard({ records }).rows;
+  assert.equal(row.score, 62.5);
+  assert.equal(row.se, 15.98);
+  // 10,000 resamples from seed 20261228. Another seed or another count gives another upper end.
+  assert.deepEqual(row.ci95, [33.33, 87.5]);
+  assert.deepEqual(taskInterval([1, 1, 0, 2 / 3, 1 / 3, 1, 0, 1], 10_000, 20_261_228)?.ci95, [1 / 3, 0.8750000000000001]);
+
+  // One task has a single graded run. Pooling the runs would give 33.33: each task counts once, so it is 50.
+  const uneven = buildBoard({
+    tasks: ['a.com', 'b.com'],
+    runs: 2,
+    records: [record('model-a', 'a.com', 1, true), record('model-a', 'b.com', 1, false), record('model-a', 'b.com', 2, false)],
+  }).rows[0];
+  assert.equal(uneven.score, 50);
+  assert.equal(uneven.passed, 1);
+  assert.equal(uneven.graded, 3);
+  assert.equal(uneven.missing, 1);
+  assert.equal(uneven.complete, false);
+  assert.equal(uneven.rank, 1);
+});
+
+test('a row with a task that has no graded run is listed last and gets no rank', () => {
+  const tasks = ['a.com', 'b.com'];
+  const full = (agent: string, pass: boolean) => tasks.flatMap((task) => [1, 2].map((attempt) => record(agent, task, attempt, pass && task === 'a.com')));
+  const board = buildBoard({
+    tasks,
+    runs: 2,
+    records: [
+      // Model C passed every run it has, and all of them are at one store.
+      record('model-c', 'a.com', 1, true),
+      record('model-c', 'a.com', 2, true),
+      record('model-c', 'b.com', 1, false, { outcome: 'harness_error', usage: null }),
+      ...full('model-a', true),
+      ...full('model-b', false),
+    ],
+  });
+  assert.deepEqual(
+    board.rows.map((row) => [row.agent, row.rank, row.score, row.tasks_graded]),
+    [
+      ['model-a', 1, 50, 2],
+      ['model-b', 2, 0, 2],
+      ['model-c', null, 100, 1],
+    ]
+  );
+  assert.match(board.scoring, /a row with such a task is listed after the others and gets no rank/);
+  const lines = boardCsv(board).trim().split('\n');
+  assert.equal(lines[0].split(',').slice(0, 12).join(','), 'rank,model,vendor,provider,api_model,reasoning_effort,score,standard_error,ci95_low,ci95_high,per_run_scores,tasks');
+  assert.equal(lines[0].split(',')[12], 'graded_tasks');
+  assert.match(lines[3], /^,model-c,/);
+});
+
+test('the run that started last stands, whatever order the results come in', () => {
+  const early = record('model-a', 'a.com', 1, false, { started_at: '2026-12-21T10:00:00.000Z' });
+  const late = record('model-a', 'a.com', 1, true, { started_at: '2026-12-21T12:00:00.000Z' });
+  assert.equal(buildBoard({ records: [early, late] }).rows[0].score, 100);
+  assert.equal(buildBoard({ records: [late, early] }).rows[0].score, 100);
+});
+
+test('a row is one model: two models under one label, or another model than the models file names, stop the board', () => {
+  const mixed = [record('model-a', 'a.com', 1, true), record('model-a', 'b.com', 1, true, { usage: usage({ model: 'model-z' }) })];
+  assert.throws(() => buildBoard({ records: mixed }), /model-a holds runs of 2 models \(model-a, model-z\)/);
+  assert.throws(() => buildBoard({ records: [record('model-a', 'a.com', 1, true)], models: { 'model-a': { model: 'model-z' } } }), /model-a is model-z in the models file, but its runs used model-a/);
+  // A harness error's usage is not graded, so it cannot set a row's model.
+  const stray = record('model-a', 'b.com', 1, false, { outcome: 'harness_error', usage: usage({ model: 'model-z' }) });
+  assert.equal(buildBoard({ records: [record('model-a', 'a.com', 1, true), stray], rates }).rows[0].model, 'model-a');
+});
+
+test('a rate card with a missing price is refused', () => {
+  const broken = { ...rates, models: { 'model-a': { input: 8, cached_input: 0.2, output: 40 } } } as unknown as RateCard;
+  assert.throws(() => checkRates(broken), /The rate for model-a needs a price of zero or more for cache_write/);
+  assert.throws(() => buildBoard({ records: [record('model-a', 'a.com', 1, true)], rates: broken }), /cache_write/);
+  assert.equal(checkRates(rates), rates);
+});
+
+test('the browser and its settings files are read from graded runs, each file once', () => {
+  const [row] = buildBoard({
+    records: [
+      record('model-a', 'a.com', 1, true, { browser_config: '/one/configs/anchor/mac-recommended.json' }),
+      record('model-a', 'b.com', 1, true, { browser_config: '/two/configs/anchor/mac-recommended.json' }),
+      record('model-a', 'c.com', 1, true, { browser_config: 'configs/anchor/mac-recommended-uk.json' }),
+      record('model-a', 'd.com', 1, false, { outcome: 'harness_error', usage: null, browser: 'local', browser_config: 'configs/anchor/stealth.json' }),
+    ],
+  }).rows;
+  assert.equal(row.browser, 'anchor');
+  assert.deepEqual(row.browser_configs, ['mac-recommended-uk.json', 'mac-recommended.json']);
+});
+
+test('the board is written as four files, and a results folder with nothing in it is refused', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'commerce-bench-board-'));
+  const filled = path.join(root, 'filled');
+  fs.mkdirSync(filled);
+  fs.writeFileSync(path.join(filled, 'results.jsonl'), `${JSON.stringify(record('model-a', 'a.com', 1, true))}\n`);
+  const { board, files } = writeBoard([filled], path.join(root, 'out'), { rates });
+  assert.equal(board.rows[0].score, 100);
+  assert.deepEqual(Object.values(files).map((file) => path.basename(file)), ['board.json', 'board.csv', 'board-runs.csv', 'board-tasks.csv']);
+  for (const file of Object.values(files)) assert.ok(fs.statSync(file).size > 0);
+  assert.throws(() => writeBoard([filled, path.join(root, 'empty')], path.join(root, 'out')), /No results found in .*empty/);
 });

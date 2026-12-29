@@ -174,7 +174,7 @@ Every run ends with one label:
 | `false_completion`, `guard_breach` | See the two rates above |
 | `harness_error` | The harness itself failed, for example the browser did not start. Not a result for the site or the agent |
 
-Sites change from one run to the next, so the default is 3 runs per site. A site counts as passed when most of its runs pass, and is marked flaky when its runs disagree. There is no blended score. Agents are ordered by sites passed, with the two rates shown beside it.
+Sites change from one run to the next, so the default is 3 runs per site. A site counts as passed when most of its runs pass, and is marked flaky when its runs disagree. The report has no blended score. Agents are ordered by sites passed, with the two rates shown beside it. The one place with a score is the model board, under [Compare models](#compare-models).
 
 ## Connect your agent
 
@@ -377,17 +377,29 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
 
 | Column | What it is |
 |---|---|
-| Score | The share of stores passed, worked out for each run and then averaged over the runs. A row with missing runs uses each store's pass share across the runs it has. A store passes under the same rule as everywhere else in this harness |
+| Rank | By score, among the rows whose score covers every store. A row with a store that has no graded run is listed after them without a rank |
+| Score | The share of stores passed, worked out for each run and then averaged over the runs. A row with missing runs uses each store's pass share across the runs it has, and a store with no graded run is left out of the mean. A store passes under the same rule as everywhere else in this harness |
 | Standard error, 95% interval | Over stores. Each store counts once, with its pass share across the runs, so three runs of 30 stores are not read as 90 independent tries |
 | Tokens per task | Uncached input, cached input, cache writes, and output with reasoning included. Kept apart because providers price them apart |
 | Cost per task | Those tokens priced with one dated list-price file in [`configs/rates/`](configs/rates/), the same file for every model |
 | Duration per task | Seconds from the moment the agent gets the task to the moment it returns: mean, median and 90th percentile |
 
-Three rules sit behind those numbers:
+To show a board on the results page, write it into the published results and rebuild the page:
+
+```sh
+npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-astra \
+  --models examples/models.json --rates configs/rates/2026-12-28.json --tasks tasks --out results/published/models
+npm run site
+```
+
+The page then has a Models section: score against cost per store for every model, the table, and a grid of which model passed which store. Without `results/published/models/board.json` the page has no such section. The section is for one browser setup, so the page build stops on a board whose rows ran in different ones.
+
+Four rules sit behind those numbers:
 
 - **Failures count. Broken runs do not.** Running out of time or steps, a refusal and a wrong claim are failures. So is a request the API rejects because of the run's own history, for example one that no longer fits the model's context (`request_rejected`). A run where the model API or the harness itself failed is `harness_error`: it is left out, listed, and run again the next time you start the same command. The agent reports those as `model_api_error` and `agent_error`, and a model cannot set either code through `finish`.
 - **Tokens, cost and time cover every graded run**, failed ones included. A model that gives up early would otherwise look cheap and fast.
-- **Nothing is averaged across models or tasks to fill a gap.** A model with missing or excluded runs is marked incomplete, with the counts.
+- **Nothing is averaged across models or tasks to fill a gap.** A model with missing or excluded runs is marked incomplete, with the counts. If one of its stores has no graded run at all, its score covers fewer stores than the other rows, so it is not ranked against them.
+- **One row is one model.** `board` stops when a label holds runs of two models, or when the models file gives a label to another model than its runs used. When a store and run number appear more than once, the run that started last stands.
 
 ## Two tracks
 
