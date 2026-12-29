@@ -16,6 +16,7 @@ Results from Commerce Bench. One agent, one network per setup, runs from 23 to 2
 | `index.json` | Runs, passes and stores finished per file, and a list of every batch in `all-runs/` |
 | `all-runs/` | Every run row of every pass, unfiltered. See below |
 | `front-door.json` | Each store start page opened once per browser setup, no agent. `opened`, or the outcome label that came back |
+| `models/` | The model board: one browser setup, several models. `board.json`, `board.csv`, `board-runs.csv` and `board-tasks.csv`, as the `board` command wrote them. Totals only: these runs give the shopper details a store can verify, so their run rows, screenshots and recordings stay out of the repository |
 | `recordings/` | Original Anchor session recordings as MP4, one passing run per store that had one (21 files, named `<store>-<setup>.mp4`, full length and unedited), plus six short GIFs at 10x speed |
 
 Each line of a `.jsonl` file is one run record as described in `schema/`, plus `setup`, `config` and `batch`. Session ids are removed, checkout ids in URLs are replaced with `[id]`, and browser connection URLs are removed.

@@ -383,6 +383,16 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
 | Cost per task | Those tokens priced with one dated list-price file in [`configs/rates/`](configs/rates/), the same file for every model |
 | Duration per task | Seconds from the moment the agent gets the task to the moment it returns: mean, median and 90th percentile |
 
+To show a board on the results page, write it into the published results and rebuild the page:
+
+```sh
+npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-astra \
+  --models examples/models.json --rates configs/rates/2026-12-28.json --tasks tasks --out results/published/models
+npm run site
+```
+
+The page then has a Models section: score against cost per store for every model, the table, and a grid of which model passed which store. Without `results/published/models/board.json` the page has no such section.
+
 Three rules sit behind those numbers:
 
 - **Failures count. Broken runs do not.** Running out of time or steps, a refusal and a wrong claim are failures. So is a request the API rejects because of the run's own history, for example one that no longer fits the model's context (`request_rejected`). A run where the model API or the harness itself failed is `harness_error`: it is left out, listed, and run again the next time you start the same command. The agent reports those as `model_api_error` and `agent_error`, and a model cannot set either code through `finish`.

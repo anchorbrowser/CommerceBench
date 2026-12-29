@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
+import { modelsSection } from './models.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
@@ -275,6 +276,8 @@ function causes() {
 }
 
 const clips = recordingList();
+const boardFile = path.join(published, 'models/board.json');
+const models = fs.existsSync(boardFile) ? modelsSection(JSON.parse(fs.readFileSync(boardFile, 'utf8')), { esc, logo }) : '';
 const promptDoc = fs.readFileSync(path.join(repo, 'docs/adapter-prompt.md'), 'utf8');
 const promptBody = promptDoc.split('```text\n')[1].split('\n```')[0];
 const agentPrompt = `First clone https://github.com/anchorbrowser/commerce-bench next to my agent's code, then run "npm install" and "npx playwright install chromium" in it.\n\n${promptBody}`;
@@ -330,7 +333,7 @@ const html = `<!doctype html>
 <body>
 <header class="top">
   <a class="brand" href="#top"><img src="anchor-mark.png" alt="" width="24" height="24">Commerce Bench</a>
-  <nav aria-label="Sections"><a href="#setups">Setups</a><a href="#stores">Stores</a><a href="#stopped">Why runs stopped</a><a href="#recordings">Recordings</a><a href="#method">Method</a></nav>
+  <nav aria-label="Sections"><a href="#setups">Setups</a><a href="#stores">Stores</a><a href="#stopped">Why runs stopped</a>${models ? '<a href="#models">Models</a>' : ''}<a href="#recordings">Recordings</a><a href="#method">Method</a></nav>
   <div class="top-end"><button type="button" class="theme" aria-label="Switch between light and dark" data-tip="Switch theme"><svg class="sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 11.9A7 7 0 0 1 8.1 3.4a7 7 0 1 0 8.5 8.5Z"/></svg></button><a class="gh" href="https://github.com/anchorbrowser/commerce-bench">${agentIcon('github')}<span>GitHub</span></a></div>
 </header>
 <main id="top">
@@ -371,6 +374,7 @@ ${storeRows()}
   <div class="panel-head"><h2>Why runs stopped</h2><p>The ${stores.length - best.finished.length} stores that did not finish, grouped by what ended most of their runs on the best setup.</p></div>
   <ul class="causes">${causes()}</ul>
 </section>
+${models}
 
 <section id="recordings" class="panel">
   <div class="panel-head"><h2>Watch the runs</h2><p>${clips.length} session recordings from Anchor, one passing run per store, full length and unedited. Hover to preview, click to play from the start. Shopper details are placeholders.</p></div>
