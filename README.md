@@ -463,7 +463,7 @@ One JSON file per site in `tasks/`. There are 30 to start: marketplaces, fashion
 
 `product.match` lists words that must all appear in the product page heading and in the cart. `region` picks the shopper file in `shoppers/`. A task can override the URL patterns the probe uses (`patterns.cart`, `patterns.checkout`, `patterns.add_to_cart` and others) when a site does not fit the defaults. Run `npm run validate` after editing.
 
-The shopper files hold placeholder details: an `example.com` email, a reserved test phone number and the street address of a public building. Use `--shopper <file>` if a site needs details it can verify.
+The shopper files hold placeholder details: an `example.com` email, a reserved test phone number and the street address of a public building. Some stores refuse the placeholders at checkout: in December 2026 `microcenter.com` refused the test phone number, and `autozone.com` refused the test phone number and the `example.com` email. Use `--shopper <path>` to give details a site can verify: a file replaces the shopper for every region, and a folder replaces it for each region it holds a `<region>.json` for. Keep real details out of the repository.
 
 ## Known limits
 

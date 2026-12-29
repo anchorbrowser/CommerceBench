@@ -38,7 +38,8 @@ Run options:
   --headed             show the local browser window
   --label <name>       name this row in the report, for example my-agent@anchor.
                        Use it to compare one agent on two browsers
-  --shopper <file>     shopper details to use instead of shoppers/<region>.json
+  --shopper <path>     shopper file to use instead of shoppers/<region>.json, or a folder
+                       of <region>.json files for the regions it replaces
   --force              run again even if a result exists
 
 Board options:
