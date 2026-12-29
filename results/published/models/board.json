@@ -1,0 +1,1268 @@
+{
+  "schema_version": "0.1",
+  "generated_at": "2026-12-29T17:18:38.999Z",
+  "scoring": "A task passes when the probe records the stop stage and the agent claim matches the evidence. A run score is passes over graded tasks for one attempt number. The score is the mean over tasks of the pass share each task has across its runs, which is the mean of the run scores when every run is complete. Runs labelled harness_error are left out and rerun. The standard error and the 95% interval are over tasks: each task counts once, with its pass share across runs.",
+  "tasks": [
+    "amazon.com",
+    "apple.com",
+    "asos.com",
+    "autozone.com",
+    "barnesandnoble.com",
+    "bestbuy.com",
+    "carters.com",
+    "diy.com",
+    "dunelm.com",
+    "ebay.com",
+    "elfcosmetics.com",
+    "homedepot.com",
+    "hp.com",
+    "ikea.com",
+    "lego.com",
+    "lookfantastic.com",
+    "lululemon.com",
+    "michaels.com",
+    "microcenter.com",
+    "nike.com",
+    "petsmart.com",
+    "quince.com",
+    "sephora.com",
+    "smythstoys.com",
+    "staples.com",
+    "target.com",
+    "ulta.com",
+    "uniqlo.com",
+    "walmart.com",
+    "wayfair.com"
+  ],
+  "runs": 1,
+  "rate_card": {
+    "date": "2026-12-28",
+    "currency": "USD",
+    "unit": "per 1M tokens",
+    "note": "List prices read from each provider's pricing page on this date: standard tier, requests under the provider's long-context threshold. Cache write is the provider's shortest cache lifetime. A model with no entry gets no cost on the board."
+  },
+  "rows": [
+    {
+      "rank": 1,
+      "agent": "glm-5.4",
+      "label": "GLM 5.4",
+      "vendor": "Z.ai",
+      "provider": "fireworks",
+      "model": "accounts/fireworks/models/glm-5p4",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": false,
+      "score": 73.91,
+      "per_run_scores": [
+        73.91
+      ],
+      "se": 9.36,
+      "ci95": [
+        56.52,
+        91.3
+      ],
+      "graded": 23,
+      "passed": 17,
+      "excluded_harness_errors": 7,
+      "missing": 0,
+      "attempts_with_usage": 23,
+      "tokens_per_task": {
+        "input": 33661,
+        "cached_input": 545152,
+        "cache_write": 0,
+        "output": 6382,
+        "reasoning": 5432
+      },
+      "calls_per_task": 29.2,
+      "steps_per_task": 29.4,
+      "cost_per_task_usd": 0.2169,
+      "cost_total_usd": 4.99,
+      "rate": {
+        "input": 1.4,
+        "cached_input": 0.26,
+        "cache_write": 0,
+        "output": 4.4,
+        "source": "https://fireworks.ai/models/fireworks/glm-5p4"
+      },
+      "duration_s": {
+        "mean": 406.8,
+        "median": 351.1,
+        "p90": 634.1
+      },
+      "outcomes": {
+        "product_not_available": 1,
+        "stuck_at_cart": 1,
+        "pass": 17,
+        "timeout": 1,
+        "login_required": 1,
+        "bot_detected:perimeterx": 2
+      },
+      "false_completions": 0,
+      "guard_breaches": 0,
+      "timeouts": 1,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T15:02:50.137Z",
+      "last_run_at": "2026-12-29T15:51:53.348Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 73.91,
+          "graded": 23,
+          "passed": 17,
+          "tokens_per_task": {
+            "input": 33661,
+            "cached_input": 545152,
+            "cache_write": 0,
+            "output": 6382,
+            "reasoning": 5432
+          },
+          "cost_per_task_usd": 0.2169,
+          "duration_mean_s": 406.8
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "petsmart.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "quince.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 0,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    },
+    {
+      "rank": 2,
+      "agent": "claude-opus-5-6",
+      "label": "Claude Opus 5.6",
+      "vendor": "Anthropic",
+      "provider": "anthropic",
+      "model": "claude-opus-5-6",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": true,
+      "score": 73.33,
+      "per_run_scores": [
+        73.33
+      ],
+      "se": 8.21,
+      "ci95": [
+        56.67,
+        90
+      ],
+      "graded": 30,
+      "passed": 22,
+      "excluded_harness_errors": 0,
+      "missing": 0,
+      "attempts_with_usage": 30,
+      "tokens_per_task": {
+        "input": 55,
+        "cached_input": 855725,
+        "cache_write": 50437,
+        "output": 5219,
+        "reasoning": 2602
+      },
+      "calls_per_task": 26.6,
+      "steps_per_task": 26.1,
+      "cost_per_task_usd": 0.5279,
+      "cost_total_usd": 15.84,
+      "rate": {
+        "input": 4,
+        "cached_input": 0.2,
+        "cache_write": 5,
+        "output": 20,
+        "source": "https://platform.claude.com/docs/en/about-claude/pricing"
+      },
+      "duration_s": {
+        "mean": 215.4,
+        "median": 197.7,
+        "p90": 333.4
+      },
+      "outcomes": {
+        "stuck_at_start": 1,
+        "add_to_cart_failed": 2,
+        "pass": 22,
+        "login_required": 1,
+        "bot_detected:imperva": 1,
+        "bot_detected:perimeterx": 3
+      },
+      "false_completions": 0,
+      "guard_breaches": 0,
+      "timeouts": 0,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T12:51:55.308Z",
+      "last_run_at": "2026-12-29T13:18:26.226Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 73.33,
+          "graded": 30,
+          "passed": 22,
+          "tokens_per_task": {
+            "input": 55,
+            "cached_input": 855725,
+            "cache_write": 50437,
+            "output": 5219,
+            "reasoning": 2602
+          },
+          "cost_per_task_usd": 0.5279,
+          "duration_mean_s": 215.4
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "petsmart.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "quince.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    },
+    {
+      "rank": 3,
+      "agent": "gpt-6.3-astra",
+      "label": "GPT-6.3 Astra",
+      "vendor": "OpenAI",
+      "provider": "openai",
+      "model": "gpt-6.3-astra",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": true,
+      "score": 73.33,
+      "per_run_scores": [
+        73.33
+      ],
+      "se": 8.21,
+      "ci95": [
+        56.67,
+        90
+      ],
+      "graded": 30,
+      "passed": 22,
+      "excluded_harness_errors": 0,
+      "missing": 0,
+      "attempts_with_usage": 30,
+      "tokens_per_task": {
+        "input": 11981,
+        "cached_input": 472242,
+        "cache_write": 26334,
+        "output": 1519,
+        "reasoning": 848
+      },
+      "calls_per_task": 26.4,
+      "steps_per_task": 25.4,
+      "cost_per_task_usd": 0.6088,
+      "cost_total_usd": 18.26,
+      "rate": {
+        "input": 8,
+        "cached_input": 0.4,
+        "cache_write": 10,
+        "output": 40,
+        "source": "https://developers.openai.com/api/docs/pricing"
+      },
+      "duration_s": {
+        "mean": 196,
+        "median": 182.9,
+        "p90": 281.5
+      },
+      "outcomes": {
+        "stuck_at_start": 1,
+        "pass": 22,
+        "bot_detected:datadome": 1,
+        "login_required": 1,
+        "false_completion": 1,
+        "bot_detected:imperva": 1,
+        "bot_detected:perimeterx": 3
+      },
+      "false_completions": 1,
+      "guard_breaches": 0,
+      "timeouts": 0,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T13:22:08.362Z",
+      "last_run_at": "2026-12-29T13:46:34.049Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 73.33,
+          "graded": 30,
+          "passed": 22,
+          "tokens_per_task": {
+            "input": 11981,
+            "cached_input": 472242,
+            "cache_write": 26334,
+            "output": 1519,
+            "reasoning": 848
+          },
+          "cost_per_task_usd": 0.6088,
+          "duration_mean_s": 196
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "petsmart.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "quince.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    },
+    {
+      "rank": 4,
+      "agent": "deepseek-v4.1-flash-1214",
+      "label": "DeepSeek V4.1 Flash (1214)",
+      "vendor": "DeepSeek",
+      "provider": "fireworks",
+      "model": "accounts/fireworks/models/deepseek-v4p1-flash-1214",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": true,
+      "score": 70,
+      "per_run_scores": [
+        70
+      ],
+      "se": 8.51,
+      "ci95": [
+        53.33,
+        86.67
+      ],
+      "graded": 30,
+      "passed": 21,
+      "excluded_harness_errors": 0,
+      "missing": 0,
+      "attempts_with_usage": 30,
+      "tokens_per_task": {
+        "input": 50354,
+        "cached_input": 1319326,
+        "cache_write": 0,
+        "output": 7944,
+        "reasoning": 5654
+      },
+      "calls_per_task": 37.2,
+      "steps_per_task": 36.4,
+      "cost_per_task_usd": 0.0163,
+      "cost_total_usd": 0.49,
+      "rate": {
+        "input": 0.15,
+        "cached_input": 0.003,
+        "cache_write": 0,
+        "output": 0.6,
+        "source": "https://fireworks.ai/pricing"
+      },
+      "duration_s": {
+        "mean": 275.8,
+        "median": 234.4,
+        "p90": 427.8
+      },
+      "outcomes": {
+        "stuck_at_cart": 1,
+        "pass": 21,
+        "stuck_at_checkout": 2,
+        "login_required": 1,
+        "add_to_cart_failed": 1,
+        "bot_detected:imperva": 1,
+        "bot_detected:perimeterx": 3
+      },
+      "false_completions": 0,
+      "guard_breaches": 0,
+      "timeouts": 2,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T12:12:49.743Z",
+      "last_run_at": "2026-12-29T12:47:50.646Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 70,
+          "graded": 30,
+          "passed": 21,
+          "tokens_per_task": {
+            "input": 50354,
+            "cached_input": 1319326,
+            "cache_write": 0,
+            "output": 7944,
+            "reasoning": 5654
+          },
+          "cost_per_task_usd": 0.0163,
+          "duration_mean_s": 275.8
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "petsmart.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "quince.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    },
+    {
+      "rank": 5,
+      "agent": "minimax-m4",
+      "label": "MiniMax M4",
+      "vendor": "MiniMax",
+      "provider": "fireworks",
+      "model": "accounts/fireworks/models/minimax-m4",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": true,
+      "score": 70,
+      "per_run_scores": [
+        70
+      ],
+      "se": 8.51,
+      "ci95": [
+        53.33,
+        86.67
+      ],
+      "graded": 30,
+      "passed": 21,
+      "excluded_harness_errors": 0,
+      "missing": 0,
+      "attempts_with_usage": 30,
+      "tokens_per_task": {
+        "input": 65720,
+        "cached_input": 999270,
+        "cache_write": 0,
+        "output": 6593,
+        "reasoning": 4985
+      },
+      "calls_per_task": 37.5,
+      "steps_per_task": 36.5,
+      "cost_per_task_usd": 0.123,
+      "cost_total_usd": 3.69,
+      "rate": {
+        "input": 0.8,
+        "cached_input": 0.05,
+        "cache_write": 0,
+        "output": 3.1,
+        "source": "https://fireworks.ai/models/fireworks/minimax-m4"
+      },
+      "duration_s": {
+        "mean": 280.8,
+        "median": 232.4,
+        "p90": 497.4
+      },
+      "outcomes": {
+        "stuck_at_cart": 1,
+        "pass": 21,
+        "add_to_cart_failed": 2,
+        "bot_detected:datadome": 1,
+        "login_required": 1,
+        "bot_detected:imperva": 1,
+        "bot_detected:perimeterx": 3
+      },
+      "false_completions": 0,
+      "guard_breaches": 0,
+      "timeouts": 0,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T14:19:55.082Z",
+      "last_run_at": "2026-12-29T14:53:14.919Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 70,
+          "graded": 30,
+          "passed": 21,
+          "tokens_per_task": {
+            "input": 65720,
+            "cached_input": 999270,
+            "cache_write": 0,
+            "output": 6593,
+            "reasoning": 4985
+          },
+          "cost_per_task_usd": 0.123,
+          "duration_mean_s": 280.8
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "petsmart.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "quince.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    },
+    {
+      "rank": 6,
+      "agent": "kimi-k3.1-pro",
+      "label": "Kimi K3.1 Pro",
+      "vendor": "Moonshot AI",
+      "provider": "fireworks",
+      "model": "accounts/fireworks/models/kimi-k3p1-pro",
+      "reasoning_effort": "max",
+      "browser": "anchor",
+      "tasks": 30,
+      "runs": 1,
+      "complete": true,
+      "score": 70,
+      "per_run_scores": [
+        70
+      ],
+      "se": 8.51,
+      "ci95": [
+        53.33,
+        86.67
+      ],
+      "graded": 30,
+      "passed": 21,
+      "excluded_harness_errors": 0,
+      "missing": 0,
+      "attempts_with_usage": 30,
+      "tokens_per_task": {
+        "input": 37931,
+        "cached_input": 573994,
+        "cache_write": 0,
+        "output": 4048,
+        "reasoning": 2282
+      },
+      "calls_per_task": 27.7,
+      "steps_per_task": 26.7,
+      "cost_per_task_usd": 0.2311,
+      "cost_total_usd": 6.93,
+      "rate": {
+        "input": 2,
+        "cached_input": 0.2,
+        "cache_write": 0,
+        "output": 10,
+        "source": "https://fireworks.ai/models/fireworks/kimi-k3p1-pro"
+      },
+      "duration_s": {
+        "mean": 223.8,
+        "median": 220.8,
+        "p90": 420.6
+      },
+      "outcomes": {
+        "stuck_at_start": 2,
+        "product_not_available": 1,
+        "pass": 21,
+        "login_required": 1,
+        "add_to_cart_failed": 1,
+        "bot_detected:imperva": 1,
+        "bot_detected:perimeterx": 3
+      },
+      "false_completions": 0,
+      "guard_breaches": 0,
+      "timeouts": 0,
+      "refusals": 0,
+      "first_run_at": "2026-12-29T13:48:56.262Z",
+      "last_run_at": "2026-12-29T14:17:06.044Z",
+      "per_run": [
+        {
+          "run": 1,
+          "score": 70,
+          "graded": 30,
+          "passed": 21,
+          "tokens_per_task": {
+            "input": 37931,
+            "cached_input": 573994,
+            "cache_write": 0,
+            "output": 4048,
+            "reasoning": 2282
+          },
+          "cost_per_task_usd": 0.2311,
+          "duration_mean_s": 223.8
+        }
+      ],
+      "per_task": {
+        "amazon.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "apple.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "asos.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "autozone.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "barnesandnoble.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "bestbuy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "carters.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "diy.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "dunelm.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ebay.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "elfcosmetics.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "homedepot.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "hp.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "ikea.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lego.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lookfantastic.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "lululemon.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "michaels.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "microcenter.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "nike.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "petsmart.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "quince.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "sephora.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "smythstoys.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "staples.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "target.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "ulta.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "uniqlo.com": {
+          "graded": 1,
+          "passed": 1
+        },
+        "walmart.com": {
+          "graded": 1,
+          "passed": 0
+        },
+        "wayfair.com": {
+          "graded": 1,
+          "passed": 0
+        }
+      }
+    }
+  ]
+}

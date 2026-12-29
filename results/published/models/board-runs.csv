@@ -1,0 +1,7 @@
+model,api_model,run,score,graded_tasks,passed_tasks,uncached_input_tokens_per_task,cached_input_tokens_per_task,cache_write_tokens_per_task,output_tokens_per_task,reasoning_tokens_per_task,cost_per_task_usd,duration_mean_s
+GLM 5.4,accounts/fireworks/models/glm-5p4,1,73.91,23,17,33661,545152,0,6382,5432,0.2169,406.8
+Claude Opus 5.6,claude-opus-5-6,1,73.33,30,22,55,855725,50437,5219,2602,0.5279,215.4
+GPT-6.3 Astra,gpt-6.3-astra,1,73.33,30,22,11981,472242,26334,1519,848,0.6088,196
+DeepSeek V4.1 Flash (1214),accounts/fireworks/models/deepseek-v4p1-flash-1214,1,70,30,21,50354,1319326,0,7944,5654,0.0163,275.8
+MiniMax M4,accounts/fireworks/models/minimax-m4,1,70,30,21,65720,999270,0,6593,4985,0.123,280.8
+Kimi K3.1 Pro,accounts/fireworks/models/kimi-k3p1-pro,1,70,30,21,37931,573994,0,4048,2282,0.2311,223.8
