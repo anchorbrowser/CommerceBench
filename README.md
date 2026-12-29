@@ -502,7 +502,7 @@ examples/    reference agents: scripted (mock shop), open-only, Claude loop, the
 mockshop/    local store used by selftest, with planted traps
 schema/      JSON Schemas for the task, the result and the leaderboard
 scripts/     builds the store grid image from published results
-site/        the results page, built from published results with npm run site
+site/        the results page, built from published results with npm run site; vercel.json builds the public copy with node site/build.mjs --dist dist
 docs/        a prompt for writing an adapter with a coding agent
 results/     published/ holds the published results and every raw run; your own runs land here too and stay out of git
 test/        unit tests for the grader and the stage rules
