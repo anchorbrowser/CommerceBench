@@ -1,5 +1,5 @@
 // Checks one entry of a models file without a browser: two tool turns on a made-up page,
-// then prints the tokens the board would record. Costs a few cents at most.
+// then prints the tokens the board would record.
 //   node examples/model-check.ts --model claude-opus-5-6 [--models examples/models.json]
 import fs from 'node:fs';
 import path from 'node:path';

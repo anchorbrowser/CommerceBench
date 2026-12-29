@@ -269,8 +269,8 @@ Anchor session settings live in [`configs/anchor/`](configs/anchor/). Each file 
 | `residential.json` | Stealth with a residential IP |
 | `mac.json` | The browser runs on a real Mac, with a US proxy and captcha solving |
 | `mac-uk.json` | Mac hardware leaving from a UK address |
-| `cloud-recommended.json`, `cloud-recommended-uk.json` | The cloud session Anchor's [stealth page](https://docs.anchorbrowser.io/essentials/stealth) recommends for sites that block automation: Anchor proxy, captcha solving, extra stealth, HTTP cache kept, ad and popup blockers off |
-| `mac-recommended.json`, `mac-recommended-uk.json` | The Mac session the same page recommends: Mac hardware, Anchor proxy, captcha solving, a 1920 by 1080 window |
+| `cloud-recommended.json`, `cloud-recommended-uk.json` | The cloud session Anchor's [stealth page](https://docs.anchorbrowser.io/essentials/stealth) recommended in December 2026 for sites that block automation: Anchor proxy, captcha solving, extra stealth, HTTP cache kept, ad and popup blockers off |
+| `mac-recommended.json`, `mac-recommended-uk.json` | The Mac session the same page recommended: Mac hardware, Anchor proxy, extra stealth, captcha solving, a 1920 by 1080 window |
 
 ```sh
 npm run bench -- run --agent my-agent.json --browser anchor --anchor-config configs/anchor/mac.json
@@ -282,10 +282,11 @@ What each file needs from your Anchor plan, going by the Anchor docs:
 |---|---|
 | `default.json` | Any plan, Free included |
 | `stealth.json`, `stealth-uk.json`, `residential.json` | Growth. Extra stealth is a Growth feature and only works with the Anchor proxy on. Captcha solving and picking a proxy country need Starter or higher |
-| `mac.json`, `mac-uk.json`, `mac-recommended.json`, `mac-recommended-uk.json` | Mac hardware, up to 5 sessions at once per project by default |
+| `mac.json`, `mac-uk.json` | Mac hardware has to be enabled for your project. Ask Anchor. A project also has a limit on Mac sessions open at once; ours was 5 in December 2026 |
+| `mac-recommended.json`, `mac-recommended-uk.json` | Mac hardware as above, and Growth for extra stealth |
 | `cloud-recommended.json`, `cloud-recommended-uk.json` | Growth, for the same reasons as `stealth.json` |
 
-Free allows 5 sessions at once and 5 new sessions a minute. The harness waits and tries again when Anchor answers 429, or 503 when no Mac is free.
+Free allows 5 sessions at once and 5 new sessions a minute. The harness waits and tries again when Anchor answers 429 or 503.
 
 A full run with the reference agent and the stealth settings on one store:
 
@@ -340,7 +341,7 @@ One visit per cell. The label on each store is the lightest Anchor setup that op
 
 The harness can also hold the browser still and change the model. `examples/model-agent.ts` is the tool loop of `examples/llm-agent.ts` with the model behind an adapter. Every model gets the same prompt, the same seven tools, the same limit of 100 browser actions and the same time limit. The agent keeps the whole history of a run and never edits it, and it reports the tokens each run used. It asks every model for temperature 1.0, top_p 0.95 and up to 131,072 output tokens per call. Where a provider refuses one of those, the model's entry says so and that setting is left to the provider.
 
-Models are listed in [`examples/models.json`](examples/models.json). Each entry names a provider, the API model id and the reasoning effort to ask for. `temperature`, `top_p` and `max_tokens` override the defaults, and `null` means the setting is not sent:
+Models are listed in [`examples/models.json`](examples/models.json). Each entry names a provider, the API model id and the reasoning effort to ask for. `temperature`, `top_p` and `max_tokens` override the defaults, and `null` for `temperature` or `top_p` means that setting is not sent:
 
 | `provider` | API the agent calls | Key it reads |
 |---|---|---|
@@ -350,7 +351,9 @@ Models are listed in [`examples/models.json`](examples/models.json). Each entry 
 | `fireworks` | Chat Completions | `FIREWORKS_API_KEY` |
 | `openai-chat` | Any Chat Completions endpoint, set with `base_url` and `api_key_env` | the variable you name |
 
-Check an entry before spending browser time on it. This makes two tool calls on a made-up page, with no browser, and prints the tokens it counted:
+The `gemini-4-neon` entry has not answered a call yet, because it needs a paid key. The `google` adapter itself was checked with another Gemini model.
+
+Check an entry before spending browser time on it. This asks for two clicks and a `finish` on a made-up page, with no browser, and prints the tokens it counted:
 
 ```sh
 node examples/model-check.ts --model claude-opus-5-6
@@ -368,13 +371,13 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
   --models examples/models.json --rates configs/rates/2026-12-28.json --tasks tasks --out results/board
 ```
 
-`--anchor-configs` takes a small map, so UK stores leave from a UK address and every model still gets the same browser for the same store. `--concurrency` runs several stores at once. Keep it at or under the number of sessions your Anchor plan allows, and at 5 or under on Mac hardware unless your project has a higher Mac limit. Runs go pass by pass, every store once and then every store again, so one store is never opened by several sessions in the same minute and each pass is a full run of its own.
+`--anchor-configs` takes a small map, so UK stores leave from a UK address and every model still gets the same browser for the same store. `--concurrency` runs several stores at once. Keep it at or under the number of sessions your Anchor plan allows, and under your project's Mac limit on Mac hardware. Runs go pass by pass, every store once and then every store again, so one store is not normally open in two sessions at once and each pass is a full run of its own.
 
 `board` writes `board.json`, `board.csv` (one row per model), `board-runs.csv` (one row per model per run) and `board-tasks.csv` (passes per store). For each model:
 
 | Column | What it is |
 |---|---|
-| Score | The share of stores passed, worked out for each run and then averaged over the runs. A store passes under the same rule as everywhere else in this harness |
+| Score | The share of stores passed, worked out for each run and then averaged over the runs. A row with missing runs uses each store's pass share across the runs it has. A store passes under the same rule as everywhere else in this harness |
 | Standard error, 95% interval | Over stores. Each store counts once, with its pass share across the runs, so three runs of 30 stores are not read as 90 independent tries |
 | Tokens per task | Uncached input, cached input, cache writes, and output with reasoning included. Kept apart because providers price them apart |
 | Cost per task | Those tokens priced with one dated list-price file in [`configs/rates/`](configs/rates/), the same file for every model |
@@ -382,7 +385,7 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
 
 Three rules sit behind those numbers:
 
-- **Failures count. Broken runs do not.** Running out of time or steps, a refusal and a wrong claim are failures. A run where the model API or the harness itself failed is `harness_error`: it is left out, listed, and run again the next time you start the same command.
+- **Failures count. Broken runs do not.** Running out of time or steps, a refusal and a wrong claim are failures. So is a request the API rejects because of the run's own history, for example one that no longer fits the model's context (`request_rejected`). A run where the model API or the harness itself failed is `harness_error`: it is left out, listed, and run again the next time you start the same command. The agent reports those as `model_api_error` and `agent_error`, and a model cannot set either code through `finish`.
 - **Tokens, cost and time cover every graded run**, failed ones included. A model that gives up early would otherwise look cheap and fast.
 - **Nothing is averaged across models or tasks to fill a gap.** A model with missing or excluded runs is marked incomplete, with the counts.
 
@@ -467,7 +470,7 @@ The shopper files hold placeholder details: an `example.com` email, a reserved t
 
 ## Known limits
 
-- All 30 site tasks are marked `draft`. The reference agent has run every one of them three times on local Chromium, on an Anchor default session and on Anchor Mac hardware. Four tasks (`asos.com`, `diy.com`, `hp.com`, `nike.com`) got a new product after the first pass because the old one could not be bought as written. They have been run with the new product and are scored like the rest. On 29 December 2026 `nike.com` and `uniqlo.com` got a new product again: the nike.com socks were discontinued and the uniqlo.com shirt sold out in the task's size.
+- All 30 site tasks are marked `draft`. The reference agent has run every one of them three times on local Chromium, on an Anchor default session and on Anchor Mac hardware. Four tasks (`asos.com`, `diy.com`, `hp.com`, `nike.com`) got a new product after the first pass because the old one could not be bought as written. They have been run with the new product and are scored like the rest. On 29 December 2026 `nike.com` got another new product and `uniqlo.com` its first: the nike.com socks were discontinued and the uniqlo.com shirt sold out in the task's size. The published results on this page were run with the earlier products.
 - Stage detection uses general rules. Eleven were corrected after the first live runs (a tracking pixel read as add-to-cart, a checkout served at a cart URL, a total labelled "incl. tax", a challenge inside a frame read as a loaded page, and others), and more on 24 November for one-page checkouts, checkout totals and addresses shown back as page text. More sites will surface more cases. A checkout that shows no delivery options, no address and no shipping quote will not reach `shipping` without a per-site pattern.
 - Results move between runs. The same store can open on one visit and wall the next. Use three runs per store before drawing a conclusion.
 - The cart check confirms the product is in the cart. It records whether the variant text was seen, but does not fail a run on it and does not count extra items.
