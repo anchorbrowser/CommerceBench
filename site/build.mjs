@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { modelsSection } from './models.mjs';
+import { day, modelsSection } from './models.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
@@ -19,6 +19,8 @@ const readRuns = (file) => {
   return text ? text.split('\n').map((line) => JSON.parse(line)) : [];
 };
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(published, file), 'utf8'));
+const SITE_URL = 'https://commerce.assistantanalysis.com';
+const REPO_URL = 'https://github.com/anchorbrowser/commerce-bench';
 const esc = (value) => String(value).replace(/[&<>"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
 
 const STAGES = ['product', 'cart', 'checkout', 'shipping', 'payment'];
@@ -112,7 +114,7 @@ const stores = Object.keys(sets.best).sort((a, b) => {
 });
 const tally = (id) => Object.fromEntries(ORDER.map((ending) => [ending, Object.keys(sets[id]).filter((site) => sets[id][site].ending === ending).sort()]));
 const best = tally('best');
-const date = new Date(`${index.date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+const date = day(`${index.date}T00:00:00Z`);
 const INSIDE = ['finished', 'agent', 'signin'];
 const gotIn = (counts) => INSIDE.flatMap((ending) => counts[ending]);
 const local = tally('local');
@@ -276,23 +278,35 @@ function causes() {
 }
 
 const clips = recordingList();
-const boardFile = path.join(published, 'models/board.json');
-const models = fs.existsSync(boardFile) ? modelsSection(JSON.parse(fs.readFileSync(boardFile, 'utf8')), { esc, logo }) : '';
+// The model board is published apart from the browser results, and the page has no section for it until it is.
+function modelBoard() {
+  if (!fs.existsSync(path.join(published, 'models/board.json'))) return null;
+  try {
+    return readJson('models/board.json');
+  } catch (error) {
+    throw new Error(`results/published/models/board.json is not valid JSON: ${error.message}`);
+  }
+}
+// The board names each session settings file by its file name. The page says what is in the ones this repository has.
+const sessionConfig = (name) => {
+  const file = path.join(repo, 'configs/anchor', path.basename(name));
+  return fs.existsSync(file) ? { path: `configs/anchor/${path.basename(name)}`, hardware: JSON.parse(fs.readFileSync(file, 'utf8')).session?.hardware ?? null } : null;
+};
+const models = modelsSection(modelBoard(), { esc, logo, sessionConfig, repoUrl: REPO_URL });
 const promptDoc = fs.readFileSync(path.join(repo, 'docs/adapter-prompt.md'), 'utf8');
 const promptBody = promptDoc.split('```text\n')[1].split('\n```')[0];
-const agentPrompt = `First clone https://github.com/anchorbrowser/commerce-bench next to my agent's code, then run "npm install" and "npx playwright install chromium" in it.\n\n${promptBody}`;
+const agentPrompt = `First clone ${REPO_URL} next to my agent's code, then run "npm install" and "npx playwright install chromium" in it.\n\n${promptBody}`;
 const agentIcon = (name) => fs.readFileSync(path.join(here, 'icons', `${name}.svg`), 'utf8').replace(/<title>[^<]*<\/title>/, '').replace(/ fill="[^"]*"/g, '').replace('<svg ', '<svg width="16" height="16" fill="currentColor" aria-hidden="true" ');
 const agentIcons = ['claude', 'cursor', 'githubcopilot', 'windsurf'].map(agentIcon).join('');
 function actions() {
   return `<div class="cta">
       <button type="button" class="copy" data-state="idle"><span class="copy-icons">${agentIcons}</span><span class="copy-label"><span data-when="idle">Copy prompt for your agent</span><span data-when="done" aria-hidden="true"><svg viewBox="0 0 12 12" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 6.4 5 8.8 9.6 3.4"/></svg>Copied to clipboard</span></span></button>
-      <a class="star" href="https://github.com/anchorbrowser/commerce-bench"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 11.9l-4.3 2.4.9-4.9L1 6l4.9-.6z"/></svg>Star the repo<span class="star-n" hidden></span></a>
+      <a class="star" href="${REPO_URL}"><svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M8 .9l2.1 4.5 4.9.6-3.6 3.4.9 4.9L8 11.9l-4.3 2.4.9-4.9L1 6l4.9-.6z"/></svg>Star the repo<span class="star-n" hidden></span></a>
     </div>
     <p class="cta-note">The prompt tells your coding agent how to write an adapter, so the bench can run your own shopping agent on these stores.</p>
     <textarea class="prompt-src" hidden readonly>${esc(agentPrompt)}</textarea>
     <span class="vh" role="status" aria-live="polite"></span>`;
 }
-const SITE_URL = 'https://commerce.assistantanalysis.com';
 const pageTitle = 'Commerce Bench: which stores let a shopping agent check out';
 const pageBlurb = `One shopping agent, ${stores.length} real stores, four browsers. Anchor got the agent past the front door at ${inBest.length} stores, Chromium on a laptop at ${inLocal.length}. Every run recorded, nothing bought.`;
 function ogCard() {
@@ -334,7 +348,7 @@ const html = `<!doctype html>
 <header class="top">
   <a class="brand" href="#top"><img src="anchor-mark.png" alt="" width="24" height="24">Commerce Bench</a>
   <nav aria-label="Sections"><a href="#setups">Setups</a><a href="#stores">Stores</a><a href="#stopped">Why runs stopped</a>${models ? '<a href="#models">Models</a>' : ''}<a href="#recordings">Recordings</a><a href="#method">Method</a></nav>
-  <div class="top-end"><button type="button" class="theme" aria-label="Switch between light and dark" data-tip="Switch theme"><svg class="sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 11.9A7 7 0 0 1 8.1 3.4a7 7 0 1 0 8.5 8.5Z"/></svg></button><a class="gh" href="https://github.com/anchorbrowser/commerce-bench">${agentIcon('github')}<span>GitHub</span></a></div>
+  <div class="top-end"><button type="button" class="theme" aria-label="Switch between light and dark" data-tip="Switch theme"><svg class="sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 11.9A7 7 0 0 1 8.1 3.4a7 7 0 1 0 8.5 8.5Z"/></svg></button><a class="gh" href="${REPO_URL}">${agentIcon('github')}<span>GitHub</span></a></div>
 </header>
 <main id="top">
 <section class="hero">
@@ -386,7 +400,7 @@ ${recordings(clips)}
 <section id="method" class="panel method">
   <div class="panel-head"><h2>How to read this</h2></div>
   <div class="cols">
-    <div><h3>What ran</h3><p>A small reference agent, a Claude tool-use loop on claude-opus-5-5, with the same grader for every row. The agent is a bundled example, not a tuned shopper.</p></div>
+    <div><h3>What ran</h3><p>A small reference agent, a Claude tool-use loop on claude-opus-5-5, with the same grader for every row. The agent is a bundled example, not a tuned shopper.${models ? ' The Models section ran the bundled model agent instead, which puts each model behind the same loop and tools.' : ''}</p></div>
     <div><h3>What counts</h3><p>The grader reads the browser, not the agent's claim. A run passes when the store accepts the placeholder shipping details. Runs where the browser itself failed are not graded.</p></div>
     <div><h3>What to hold back</h3><p>Three runs per store per setup is a small sample, and stores change between runs. The best setup is picked after the runs, so it shows what to use, not one configuration tested everywhere.</p></div>
   </div>
@@ -397,7 +411,7 @@ ${recordings(clips)}
     <div class="foot-brand"><a class="brand" href="#top">Commerce Bench</a><p>An open harness for testing shopping agents on real stores. Built by <a href="https://anchorbrowser.io/">Anchor Browser</a>, the cloud browser for AI agents.</p></div>
     <nav class="foot-social" aria-label="Follow Anchor"><span>Follow Anchor</span><a href="https://x.com/AnchorBrowser">${agentIcon('x')}X</a><a href="https://www.linkedin.com/company/anchorbrowser/">${agentIcon('linkedin')}LinkedIn</a><a href="https://github.com/anchorbrowser">${agentIcon('github')}GitHub</a></nav>
   </div>
-  <div class="foot-legal"><span>\u00a9 ${new Date(`${index.date}T00:00:00Z`).getUTCFullYear()} <a href="https://anchorbrowser.io/">Anchor Browser</a>. Code under Apache-2.0.</span><a href="https://github.com/anchorbrowser/commerce-bench/tree/main/results/published">Every run row is in the repository</a></div>
+  <div class="foot-legal"><span>\u00a9 ${new Date(`${index.date}T00:00:00Z`).getUTCFullYear()} <a href="https://anchorbrowser.io/">Anchor Browser</a>. Code under Apache-2.0.</span><a href="${REPO_URL}/tree/main/results/published">${models ? 'Every run row of the browser results is in the repository' : 'Every run row is in the repository'}</a></div>
 </footer>
 <div class="tip" role="tooltip" hidden></div>
 <script>${js}</script>${dist ? '\n<script defer src="/_vercel/insights/script.js"></script>' : ''}
