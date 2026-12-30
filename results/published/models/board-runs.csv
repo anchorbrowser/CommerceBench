@@ -1,7 +1,19 @@
 model,api_model,run,score,graded_tasks,passed_tasks,uncached_input_tokens_per_task,cached_input_tokens_per_task,cache_write_tokens_per_task,output_tokens_per_task,reasoning_tokens_per_task,cost_per_task_usd,duration_mean_s
-Claude Opus 5.6,claude-opus-5-6,1,73.33,30,22,55,855725,50437,5219,2602,0.5279,215.4
-GPT-6.3 Astra,gpt-6.3-astra,1,73.33,30,22,11981,472242,26334,1519,848,0.6088,196
-DeepSeek V4.1 Flash (1214),accounts/fireworks/models/deepseek-v4p1-flash-1214,1,70,30,21,50354,1319326,0,7944,5654,0.0163,275.8
 MiniMax M4,accounts/fireworks/models/minimax-m4,1,70,30,21,65720,999270,0,6593,4985,0.123,280.8
+MiniMax M4,accounts/fireworks/models/minimax-m4,2,73.33,30,22,47337,975663,0,6195,4509,0.1059,273.4
+MiniMax M4,accounts/fireworks/models/minimax-m4,3,70,30,21,48626,989363,0,6488,4879,0.1085,234.8
 Kimi K3.1 Pro,accounts/fireworks/models/kimi-k3p1-pro,1,70,30,21,37931,573994,0,4048,2282,0.2311,223.8
+Kimi K3.1 Pro,accounts/fireworks/models/kimi-k3p1-pro,2,70,30,21,47334,890046,0,4944,3020,0.3221,250.7
+Kimi K3.1 Pro,accounts/fireworks/models/kimi-k3p1-pro,3,73.33,30,22,43463,651993,0,4544,2723,0.2628,261.6
 GLM 5.4,accounts/fireworks/models/glm-5p4,1,66.67,30,20,40196,789246,0,8279,7251,0.2979,398.5
+GLM 5.4,accounts/fireworks/models/glm-5p4,2,73.33,30,22,47336,1099266,0,10910,9742,0.4001,314.5
+GLM 5.4,accounts/fireworks/models/glm-5p4,3,73.33,30,22,46943,1151616,0,10091,8811,0.4095,290.9
+Claude Opus 5.6,claude-opus-5-6,1,73.33,30,22,55,855725,50437,5219,2602,0.5279,215.4
+Claude Opus 5.6,claude-opus-5-6,2,70,30,21,52,757912,47088,5757,3247,0.5024,194.2
+Claude Opus 5.6,claude-opus-5-6,3,70,30,21,56,985451,50313,5532,2887,0.5595,209.1
+GPT-6.3 Astra,gpt-6.3-astra,1,73.33,30,22,11981,472242,26334,1519,848,0.6088,196
+GPT-6.3 Astra,gpt-6.3-astra,2,70,30,21,12007,486675,26194,1476,814,0.6117,188.1
+GPT-6.3 Astra,gpt-6.3-astra,3,70,30,21,12351,548021,27521,1664,985,0.6598,195.6
+DeepSeek V4.1 Flash (1214),accounts/fireworks/models/deepseek-v4p1-flash-1214,1,70,30,21,50354,1319326,0,7944,5654,0.0163,275.8
+DeepSeek V4.1 Flash (1214),accounts/fireworks/models/deepseek-v4p1-flash-1214,2,63.33,30,19,56276,1629943,0,10897,8299,0.0199,305.9
+DeepSeek V4.1 Flash (1214),accounts/fireworks/models/deepseek-v4p1-flash-1214,3,70,30,21,48220,1271029,0,7775,5539,0.0157,235.1
