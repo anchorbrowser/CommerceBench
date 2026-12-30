@@ -212,9 +212,12 @@ function storeRows() {
       if (!other) return `<i class="cell none" data-tip="${esc(`${setup.short}: not run`)}"></i>`;
       return `<i class="cell ${other.ending}" data-tip="${esc(`${setup.short}: ${ENDINGS[other.ending].label.toLowerCase()}, ${other.passes} of ${other.graded} passed`)}"></i>`;
     }).join('');
+    // A narrow table has no column for the setup, so there it stands under the store's name. On the narrowest
+    // phones a long address can break before a dot, so it does not run under the result beside it.
+    const setup = esc(SETUP_LABEL[picks[site].setup] ?? picks[site].setup);
     return `<tr data-ending="${cell.ending}">
-  <th scope="row"><span class="store">${logo(site)}<span><strong>${esc(site)}</strong><small>${esc(tasks[site]?.category ?? '')}</small></span></span></th>
-  <td class="c-setup">${esc(SETUP_LABEL[picks[site].setup] ?? picks[site].setup)}</td>
+  <th scope="row"><span class="store">${logo(site)}<span><strong>${esc(site).replaceAll('.', '<wbr>.')}</strong><small class="s-cat">${esc(tasks[site]?.category ?? '')}</small><small class="s-setup">${setup}</small></span></span></th>
+  <td class="c-setup">${setup}</td>
   <td class="c-track">${track(cell)}</td>
   <td class="c-runs"><span class="dots">${dots}</span><span class="num">${cell.passes}/${cell.graded}</span></td>
   <td class="c-strip"><span class="strip">${strip}</span></td>
@@ -274,7 +277,7 @@ function recordings(list) {
   return list.map((item) => `<figure class="ev">
   <div class="ev-media"><video muted playsinline preload="none" data-src="${rel}/recordings/${item.file}#t=${Math.round(item.seconds * 0.86)}"></video>
     <button type="button" class="ev-play" aria-label="Play the ${esc(item.site)} recording with controls"><span class="ev-disc"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M6 3.9v12.2a.8.8 0 0 0 1.2.7l10-6.1a.8.8 0 0 0 0-1.4l-10-6.1A.8.8 0 0 0 6 3.9Z"/></svg></span><span class="ev-time">${clock(item.seconds)}</span></button><i class="ev-bar" aria-hidden="true"></i></div>
-  <figcaption><div class="ev-site">${logo(item.site)}<strong>${esc(item.site)}</strong><span class="chip ${item.cell.ending}">${icon(item.cell.ending)}${ENDINGS[item.cell.ending].label}</span></div><small>${esc(item.setup)}, ${item.cell.passes} of ${item.cell.graded} runs passed</small></figcaption>
+  <figcaption><div class="ev-site">${logo(item.site)}<strong>${esc(item.site)}</strong></div><small>${esc(item.setup)}, ${item.cell.passes} of ${item.cell.graded} runs passed</small></figcaption>
 </figure>`).join('\n');
 }
 
@@ -313,7 +316,13 @@ const sessionConfig = (name) => {
   const file = path.join(repo, 'configs/anchor', path.basename(name));
   return fs.existsSync(file) ? { path: `configs/anchor/${path.basename(name)}`, hardware: JSON.parse(fs.readFileSync(file, 'utf8')).session?.hardware ?? null } : null;
 };
-const models = modelsSection(modelBoard(), { esc, logo, sessionConfig, repoUrl: REPO_URL });
+// A vendor's mark is site/icons/vendors/<its name in lower case letters and digits>.svg, when this repository has
+// one. The marks are kept apart from the page's own icons, so a vendor is never drawn with one of those.
+const vendorIcon = (vendor) => {
+  const file = path.join(here, 'icons', 'vendors', `${vendor.toLowerCase().replace(/[^a-z0-9]/g, '')}.svg`);
+  return fs.existsSync(file) ? (fs.readFileSync(file, 'utf8').match(/<path[^>]*>/g) ?? []).join('') || null : null;
+};
+const models = modelsSection(modelBoard(), { esc, logo, sessionConfig, vendorIcon, repoUrl: REPO_URL });
 const promptDoc = fs.readFileSync(path.join(repo, 'docs/adapter-prompt.md'), 'utf8');
 const promptBody = promptDoc.split('```text\n')[1].split('\n```')[0];
 const agentPrompt = `First clone ${REPO_URL} next to my agent's code, then run "npm install" and "npx playwright install chromium" in it.\n\n${promptBody}`;
@@ -368,7 +377,7 @@ const html = `<!doctype html>
 <body>
 <header class="top">
   <a class="brand" href="#top"><img src="anchor-mark.png" alt="" width="24" height="24">Commerce Bench</a>
-  <nav aria-label="Sections"><a href="#setups">Setups</a><a href="#stores">Stores</a><a href="#stopped">Why runs stopped</a>${models ? '<a href="#models">Models</a>' : ''}<a href="#recordings">Recordings</a><a href="#method">Method</a></nav>
+  <nav aria-label="Sections"><a href="#setups">Setups</a>${models ? '<a href="#models">Models</a>' : ''}<a href="#stores">Stores</a><a href="#stopped">Why runs stopped</a><a href="#recordings">Recordings</a><a href="#method">Method</a></nav>
   <div class="top-end"><button type="button" class="theme" aria-label="Switch between light and dark" data-tip="Switch theme"><svg class="sun" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="3.4"/><path d="M10 2.2v2M10 15.8v2M2.2 10h2M15.8 10h2M4.5 4.5l1.4 1.4M14.1 14.1l1.4 1.4M4.5 15.5l1.4-1.4M14.1 5.9l1.4-1.4"/></svg><svg class="moon" viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.6 11.9A7 7 0 0 1 8.1 3.4a7 7 0 1 0 8.5 8.5Z"/></svg></button><a class="gh" href="${REPO_URL}">${agentIcon('github')}<span>GitHub</span></a></div>
 </header>
 <main id="top">
@@ -389,30 +398,29 @@ const html = `<!doctype html>
 </section>
 
 <section id="setups" class="panel">
-  <div class="panel-head"><h2>Same agent, four browsers: who gets past the front door?</h2><p>Getting in is the browser\u2019s job. Finishing checkout after that depends on the agent, which is what Commerce Bench helps you tune. Each bar is ${stores.length} stores. A store counts as got in unless a bot wall or an error page ended most of its runs.</p></div>
+  <div class="panel-head"><p class="eyebrow"><span>4 browser setups</span><span>${stores.length} stores</span><span>3 runs per store</span><span>${date}</span></p><h2>Same agent, four browsers: who gets past the front door?</h2><p>Getting in is the browser\u2019s job. Finishing checkout after that depends on the agent, which is what Commerce Bench helps you tune. Each bar is ${stores.length} stores. A store counts as got in unless a bot wall or an error page ended most of its runs.</p></div>
   ${setupBars()}
 </section>
+${models}
 
 <section id="stores" class="panel">
-  <div class="panel-head"><h2>Store by store</h2><p>Each row shows the Anchor setup that did best for that store, how far along the checkout the agent got, and its three runs.</p></div>
+  <div class="panel-head"><h2>Store by store</h2><p>Each row shows the Anchor setup that did best for that store, how far along the checkout the agent got, and its three runs.<span class="strip-key"> The five squares show how every setup ended there: laptop (L), default session (D), Mac hardware (M), proxy with extra stealth (S), residential proxy (R). An empty square means that setup was not run there.</span></p></div>
   ${filters()}
-  <div class="scroll"><table>
-    <thead><tr><th scope="col">Store</th><th scope="col">Best setup</th><th scope="col">Checkout progress</th><th scope="col">Runs</th><th scope="col"><span class="strip-head"><abbr title="Laptop">L</abbr><abbr title="Default session">D</abbr><abbr title="Mac hardware">M</abbr><abbr title="Proxy with extra stealth">S</abbr><abbr title="Residential proxy">R</abbr></span></th><th scope="col">Result</th></tr></thead>
+  <div class="scroll"><table class="runs">
+    <thead><tr><th scope="col">Store</th><th scope="col">Best setup</th><th scope="col">Checkout progress</th><th scope="col">Runs</th><th scope="col"><span class="strip-head">${[['L', 'Laptop'], ['D', 'Default session'], ['M', 'Mac hardware'], ['S', 'Proxy with extra stealth'], ['R', 'Residential proxy']].map(([letter, name]) => `<span data-tip="${name}"><span aria-hidden="true">${letter}</span><span class="vh">${name}</span></span>`).join('')}</span></th><th scope="col">Result</th></tr></thead>
     <tbody>
 ${storeRows()}
     </tbody>
   </table></div>
-  <p class="foot">The five squares compare setups for the same store: laptop, default session, Mac hardware, proxy with extra stealth, residential proxy. An empty square means that setup was not run there.</p>
 </section>
 
 <section id="stopped" class="panel">
   <div class="panel-head"><h2>Why runs stopped</h2><p>The ${stores.length - best.finished.length} stores that did not finish, grouped by what ended most of their runs on the best setup.</p></div>
   <ul class="causes">${causes()}</ul>
 </section>
-${models}
 
 <section id="recordings" class="panel">
-  <div class="panel-head"><h2>Watch the runs</h2><p>${clips.length} session recordings from Anchor, one passing run per store, full length and unedited. Hover to preview, click to play from the start. Shopper details are placeholders.</p></div>
+  <div class="panel-head"><h2>Watch the runs</h2><p>${clips.length} session recordings from Anchor, one passing run per store, full length and unedited. Play one from the start, or hover with a mouse to preview it. Shopper details are placeholders.</p></div>
   <div class="evgrid">
 ${recordings(clips)}
   </div>
