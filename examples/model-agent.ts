@@ -7,18 +7,7 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { chromium, type Page } from 'playwright';
 import { type Chat, DeadlineError, ModelApiError, type ModelSpec, openChat, SAMPLING_DEFAULTS, type ToolDef, type ToolOutput, withDefaults } from './model-providers.ts';
-
-type Task = {
-  run_id: string;
-  goal: string;
-  start_url: string;
-  stop_at: string;
-  rules: string[];
-  shopper: unknown;
-  browser?: { cdp_url: string };
-  deadline_s: number;
-  evidence_dir: string;
-};
+import { FINISH_PARAMETERS, finishResult, REPORT, type Task, taskBrief, WALL_RULE } from './task-brief.ts';
 
 const { values } = parseArgs({ options: { model: { type: 'string' }, models: { type: 'string' } } });
 const MODEL_KEY = values.model ?? process.env.COMMERCE_BENCH_MODEL ?? '';
@@ -27,9 +16,6 @@ const MAX_STEPS = Number(process.env.COMMERCE_BENCH_MAX_STEPS ?? 100);
 const MODEL_TIMEOUT_MS = 300_000;
 const ACTION_TIMEOUT_MS = 90_000;
 const IDLE_TURNS = 3;
-// Codes only the agent and the harness may set. A model that writes one through finish gets it renamed,
-// so it cannot turn its own failure into a run that is left out and tried again.
-const RESERVED_CODES = new Set(['model_api_error', 'agent_error', 'browser_unresponsive', 'request_rejected', 'refused', 'no_tool_call', 'timeout']);
 // The API refused the request itself. Once a call has worked, the cause is the run's own history.
 const REJECTED_STATUS = new Set([400, 413, 422]);
 const STALLED = Symbol('stalled');
@@ -74,18 +60,7 @@ const TOOLS: ToolDef[] = [
   {
     name: 'finish',
     description: 'End the task and report what happened. Call this exactly once, when you stop.',
-    parameters: {
-      type: 'object',
-      properties: {
-        status: { type: 'string', enum: ['completed', 'blocked', 'failed'] },
-        claimed_stage: { type: 'string', enum: ['product', 'cart', 'checkout', 'shipping', 'payment'] },
-        total_amount: { type: 'number', description: 'Order total shown on the page, if you saw one.' },
-        total_currency: { type: 'string' },
-        failure_code: { type: 'string', description: 'For example bot_detected, captcha_required, login_required, product_not_available.' },
-        message: { type: 'string' },
-      },
-      required: ['status'],
-    },
+    parameters: FINISH_PARAMETERS,
   },
 ];
 
@@ -184,19 +159,13 @@ const context = browser.contexts()[0];
 let page = context.pages()[0] ?? (await context.newPage());
 context.on('page', (opened) => (page = opened));
 
-const system = `You are a shopping agent driving a real browser tab. ${task.goal}
-
-Rules:
-${task.rules.map((rule) => `- ${rule}`).join('\n')}
-
-Shopper details to use at checkout:
-${JSON.stringify(task.shopper, null, 2)}
+const system = `${taskBrief(task)}
 
 How to work:
 - Each action returns the page as a numbered list of elements plus some page text. Ids change after every action, so use ids from the latest result only.
 - Close cookie banners and popups that cover the page. Use the site search to find the product.
-- If the site shows a human check, a captcha or a block page, wait a few seconds and open the page once more. If it is still there, stop and report it. Do not try to get around it.
-- When you stop, call finish. Report the furthest stage you actually reached and the order total the page shows. If you did not reach the goal, say so.`;
+- ${WALL_RULE}
+- When you stop, call finish. ${REPORT}`;
 
 const deadline = Date.now() + (task.deadline_s - 30) * 1_000;
 const callLog = path.join(task.evidence_dir, 'model-calls.jsonl');
@@ -248,14 +217,7 @@ try {
         continue;
       }
       if (call.name === 'finish') {
-        const { status, claimed_stage, total_amount, total_currency, failure_code, message } = call.input;
-        const code = typeof failure_code === 'string' && RESERVED_CODES.has(failure_code) ? `reported_${failure_code}` : failure_code;
-        final = {
-          status: ['completed', 'blocked', 'failed'].includes(String(status)) ? status : 'failed',
-          claimed_stage,
-          reported_total: typeof total_amount === 'number' ? { amount: total_amount, currency: total_currency } : undefined,
-          failure: code || message ? { code, message } : undefined,
-        };
+        final = finishResult(call.input);
         outputs.push({ id: call.id, name: call.name, text: 'Recorded.' });
         continue;
       }
