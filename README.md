@@ -377,7 +377,7 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
 
 | Column | What it is |
 |---|---|
-| Rank | By score, among the rows whose score covers every store. A row with a store that has no graded run is listed after them without a rank |
+| Rank | By score, among the rows whose score covers every store. Rows on the same score are numbered in order of cost, lowest first; the results page gives them one rank. A row with a store that has no graded run is listed after them without a rank |
 | Score | The share of stores passed, worked out for each run and then averaged over the runs. A row with missing runs uses each store's pass share across the runs it has, and a store with no graded run is left out of the mean. A store passes under the same rule as everywhere else in this harness |
 | Standard error, 95% interval | Over stores. Each store counts once, with its pass share across the runs, so three runs of 30 stores are not read as 90 independent tries |
 | Tokens per task | Uncached input, cached input, cache writes, and output with reasoning included. Kept apart because providers price them apart |
@@ -392,7 +392,7 @@ npm run bench -- board --in results/board/claude-opus-5-6,results/board/gpt-6.3-
 npm run site
 ```
 
-The page then has a Models section: score against cost per store for every model, the table, and a grid of which model passed which store. Without `results/published/models/board.json` the page has no such section. The section is for one browser setup, so the page build stops on a board whose rows ran in different ones.
+The page then has a Models section: the top score, and the model with the lowest cost and the fastest one where the models differ in them; a plot of score against cost per store or against time per store, with a line that steps through the models no other model beats on both; the table, where models on the same score share a rank; and a grid of which model passed which store. A model is drawn with its vendor's mark when `site/icons/vendors/` has one: a 24 by 24 drawing made of paths, in a file named after the vendor in lower-case letters and digits (`moonshotai.svg` for Moonshot AI). Otherwise it gets the first letter of its vendor's name, or of its own name when the board gives no vendor. The marks there come from a public collection of brand icons under CC0, and they remain their owners' trademarks. Without `results/published/models/board.json` the page has no such section. The section is for one browser setup, so the page build stops on a board whose rows ran in different ones.
 
 Four rules sit behind those numbers:
 
