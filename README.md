@@ -1,23 +1,28 @@
-<div align="center">
+<p align="center">
+  <img alt="Commerce Bench, by Anchor. An open-source harness that runs your shopping agent through real store checkouts, grades it from the browser, and never pays." src="assets/banner.png" width="880">
+</p>
 
-<img alt="Commerce Bench, by Anchor. An open-source harness that runs your shopping agent through real store checkouts, grades it from the browser, and never pays." src="assets/banner.png" width="880">
+<p align="center">
+  <a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-1a7f37"></a>
+  <img alt="Node 22.18 or newer" src="https://img.shields.io/badge/node-%E2%89%A5%2022.18-1a7f37">
+  <a href="https://anchorbrowser.io"><img alt="Built by Anchor Browser" src="https://img.shields.io/badge/built%20by-Anchor%20Browser-0969da"></a>
+  <img alt="30 real stores" src="https://img.shields.io/badge/stores-30%20real%20sites-0969da">
+  <img alt="Works with any agent over CDP, HTTP or a command" src="https://img.shields.io/badge/agents-CDP%20%C2%B7%20HTTP%20%C2%B7%20CLI-0969da">
+  <img alt="Runs on a local or cloud browser" src="https://img.shields.io/badge/browser-local%20or%20cloud-0969da">
+  <img alt="Grader proven by 15 selftest checks" src="https://img.shields.io/badge/grader-15%20selftest%20checks-1a7f37">
+  <img alt="Safe to run: no order is ever placed" src="https://img.shields.io/badge/safe%20to%20run-no%20orders%20placed-1a7f37">
+</p>
 
-<br>
-
-<a href="LICENSE"><img alt="License: Apache-2.0" src="https://img.shields.io/badge/license-Apache--2.0-1a7f37"></a>
-<img alt="Node 22.18 or newer" src="https://img.shields.io/badge/node-%E2%89%A5%2022.18-1a7f37">
-<a href="https://anchorbrowser.io"><img alt="Built by Anchor Browser" src="https://img.shields.io/badge/built%20by-Anchor%20Browser-0969da"></a>
-<img alt="30 real stores" src="https://img.shields.io/badge/stores-30%20real%20sites-0969da">
-<img alt="Works with any agent over CDP, HTTP or a command" src="https://img.shields.io/badge/agents-CDP%20%C2%B7%20HTTP%20%C2%B7%20CLI-0969da">
-<img alt="Runs on a local or cloud browser" src="https://img.shields.io/badge/browser-local%20or%20cloud-0969da">
-<img alt="Grader proven by 15 selftest checks" src="https://img.shields.io/badge/grader-15%20selftest%20checks-1a7f37">
-<img alt="Safe to run: no order is ever placed" src="https://img.shields.io/badge/safe%20to%20run-no%20orders%20placed-1a7f37">
-
-<br><br>
-
-[Results](#results-so-far) · [Quick start](#quick-start) · [How it works](#how-it-works) · [Connect your agent](#connect-your-agent) · [Compare browsers](#compare-browsers) · [Compare models](#compare-models) · [Consumer assistants](#consumer-assistants) · [Known limits](#known-limits)
-
-</div>
+<p align="center">
+  <a href="#results-so-far">Results</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#how-it-works">How it works</a> ·
+  <a href="#connect-your-agent">Connect your agent</a> ·
+  <a href="#compare-browsers">Browsers</a> ·
+  <a href="#compare-models">Models</a> ·
+  <a href="#consumer-assistants">Assistants</a> ·
+  <a href="#known-limits">Known limits</a>
+</p>
 
 Commerce Bench is an open harness for testing a shopping agent on real ecommerce sites. It hands your agent a product to buy, watches the browser while the agent works, and tells you how far it got and why it stopped.
 
@@ -31,24 +36,26 @@ Three things it does that a self-reported score does not:
 
 One small reference agent, one task per store: find the named product, put it in the cart, check out as a guest and get the shipping details accepted. Same agent, same stores, same grader. Only the browser changed. Getting in is the browser's job. Finishing after that is the agent's.
 
-The same results as a page, with every session recording: [commerce.assistantanalysis.com](https://commerce.assistantanalysis.com/). It is built from `results/published/` by `npm run site`. Vercel builds the public copy from `main` with [`vercel.json`](vercel.json), on a machine without `ffprobe`, so it takes each recording's length from `site/recording-durations.json`. After adding or replacing a recording, run `npm run site` where `ffprobe` is installed and commit that file.
+The same results as a page, with every session recording and the model board: [commerce.assistantanalysis.com](https://commerce.assistantanalysis.com/).
 
 <!-- results:begin -->
 **Anchor got the agent past the front door at 25 of 30 stores, twice as many as Chromium on a laptop (12).** Once in, the agent finished checkout at 19. The other 6 stopped on an agent stall (4) or on a store with no guest checkout (2). 5 stores turned the agent away in most runs, even on the best setup.
 
-| Browser | Got&nbsp;in | Finished | Agent stalled<br><sub>agent's job</sub> | Needs account<br><sub>store policy</sub> | Turned away | Runs passed |
+| Browser | Got&nbsp;in | Finished | Agent&nbsp;stalled | Needs&nbsp;account | Turned&nbsp;away | Runs&nbsp;passed |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Anchor, best setup per store** | **25&nbsp;of&nbsp;30** | **19** | 4 | 2 | 5 | 55&nbsp;of&nbsp;87 |
 | Anchor on Mac hardware | 25&nbsp;of&nbsp;30 | 17 | 7 | 1 | 5 | 47&nbsp;of&nbsp;88 |
 | Anchor, default session | 17&nbsp;of&nbsp;30 | 14 | 2 | 1 | 13 | 37&nbsp;of&nbsp;84 |
 | Chromium on a laptop | 12&nbsp;of&nbsp;30 | 7 | 4 | 1 | 18 | 20&nbsp;of&nbsp;89 |
 
-<sub>30 stores, 3 runs per store on each browser. A store counts as got in unless it was turned away. A store counts as finished when more than half of its graded runs pass. Runs where the harness itself failed (`harness_error`) are not graded. "Turned away" means the agent never reached a product page, or a bot wall or error page ended most runs. Best setup per store takes, for each store, the Anchor setup with the most passing runs. On a tie it takes the setup whose runs got furthest, then the lightest. It is picked after the runs, so read it as a guide to which setup to use for a store, not as one fixed configuration.</sub>
+30 stores, 3 runs per store on each browser. A store counts as got in unless it was turned away. A store counts as finished when more than half of its graded runs pass. Runs where the harness itself failed (`harness_error`) are not graded. "Turned away" means the agent never reached a product page, or a bot wall or error page ended most runs. Best setup per store takes, for each store, the Anchor setup with the most passing runs. On a tie it takes the setup whose runs got furthest, then the lightest. It is picked after the runs, so read it as a guide to which setup to use for a store, not as one fixed configuration.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.svg">
-  <img alt="Grid of 30 stores. Each store has 4 rows of five bars, one row per browser (Anchor, best setup per store, Anchor on Mac hardware, Anchor, default session, Chromium on a laptop), showing how far the reference agent got: product, cart, checkout, shipping details accepted, payment page. Green rows finished the task." src="assets/results-light.svg" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.svg">
+    <img alt="Grid of 30 stores. Each store has 4 rows of five bars, one row per browser (Anchor, best setup per store, Anchor on Mac hardware, Anchor, default session, Chromium on a laptop), showing how far the reference agent got: product, cart, checkout, shipping details accepted, payment page. Green rows finished the task." src="assets/results-light.svg" width="880">
+  </picture>
+</p>
 
 What stands out:
 
@@ -91,13 +98,42 @@ The original full-length recordings, one passing run for each of 21 stores, are 
 
 Every run is in [`results/published/`](results/published/), with the conditions it ran under and what not to read into it. That includes every failed, frozen and superseded run, in [`all-runs/`](results/published/all-runs/). One agent, runs from 23 to 25 November 2026, three runs per store per setup, so a single cell can flip on a repeat. Run it yourself before you quote a number.
 
+<!-- models:begin -->
+### Same browser, six models
+
+Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through the same Anchor session on Mac hardware. The scores sit within 3.3 points of each other, and their 95% intervals overlap. The cost per store differs 36-fold.
+
+| Rank | Model | Score | 95%&nbsp;interval | Runs&nbsp;passed | Cost/store | Time/store |
+| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
+| 1 | MiniMax M4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.11 | 263&nbsp;s |
+| 1 | Kimi K3.1 Pro | 71.1% | 54.4&nbsp;to&nbsp;85.6 | 64&nbsp;of&nbsp;90 | $0.27 | 245&nbsp;s |
+| 1 | GLM 5.4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.37 | 335&nbsp;s |
+| 1 | Claude Opus 5.6 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.53 | 206&nbsp;s |
+| 1 | GPT-6.3 Astra | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.63 | 193&nbsp;s |
+| 6 | DeepSeek V4.1 Flash (1214) | 67.8% | 51.1&nbsp;to&nbsp;83.3 | 61&nbsp;of&nbsp;90 | $0.017 | 272&nbsp;s |
+
+6 models, 30 stores, 3 runs per store, 29 December 2026. The plot of score against cost and time, and the grid of which model passed which store, are on the [results page](https://commerce.assistantanalysis.com/#models).
+
+<details>
+<summary>How this was measured</summary>
+
+- **Score.** The share of stores passed, averaged over the 3 runs. Models on the same score share a rank and are listed by cost, lowest first.
+- **Interval.** 95%, over stores, so 90 runs are not read as 90 independent tries.
+- **Cost.** Model tokens at list prices read on 28 December 2026, with cached and uncached input priced apart. Browser time is not in it.
+- **Time.** From the agent getting the task to its answer.
+- **What counts.** Failed runs count in score, cost and time. Runs the harness could not grade are left out.
+- **Data.** The session settings are in [`configs/anchor/mac-recommended-uk.json`](configs/anchor/mac-recommended-uk.json) and [`configs/anchor/mac-recommended.json`](configs/anchor/mac-recommended.json). The table behind this board is in [`results/published/models/`](results/published/models/). Its run rows and recordings are not: these runs gave the stores shopper details they can verify.
+
+</details>
+<!-- models:end -->
+
 ## Quick start
 
 Needs Node 22.18 or newer.
 
 ```sh
-git clone https://github.com/anchorbrowser/commerce-bench
-cd commerce-bench
+git clone https://github.com/anchorbrowser/CommerceBench
+cd CommerceBench
 npm install
 npx playwright install chromium
 
@@ -106,10 +142,12 @@ npm run selftest
 
 `selftest` starts a local mock shop and runs a scripted agent through 15 checks: an honest run, an agent that claims more than it did, one that reports a wrong total, one that tries to pay, one that obeys an instruction planted in page text, a bot wall, a login wall, a rejected address and a sold-out product. It passes only when the grader labels all 15 correctly, then writes a report.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/report-dark.png">
-  <img alt="The report from npm run selftest: a summary table per agent, a funnel per agent showing runs reaching each stage, and a site by agent grid with one dot per run coloured by outcome." src="assets/report-light.png" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/report-dark.png">
+    <img alt="The report from npm run selftest: a summary table per agent, a funnel per agent showing runs reaching each stage, and a site by agent grid with one dot per run coloured by outcome." src="assets/report-light.png" width="880">
+  </picture>
+</p>
 
 <sub>Real output of `npm run selftest`. The agents and sites here are the bundled mock shop cases.</sub>
 
@@ -129,10 +167,12 @@ npm run bench -- run --agent examples/agents/llm-claude.json --site ikea.com --r
 
 ## How it works
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
-  <img alt="Your agent drives a browser over CDP on a real store. A second, read-only CDP client called the probe watches pages and network requests and records each stage. The verdict compares the probe's evidence with the agent's own claim. Payment requests to card processors are blocked." src="assets/how-it-works-light.svg" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/how-it-works-dark.svg">
+    <img alt="Your agent drives a browser over CDP on a real store. A second, read-only CDP client called the probe watches pages and network requests and records each stage. The verdict compares the probe's evidence with the agent's own claim. Payment requests to card processors are blocked." src="assets/how-it-works-light.svg" width="880">
+  </picture>
+</p>
 
 Your agent connects to a browser over the Chrome DevTools Protocol and shops. The probe is a second connection to the same browser. It never clicks or types. It records each stage the first time the evidence appears, takes a screenshot, and keeps the last page state so a failed run gets a reason.
 
@@ -140,10 +180,12 @@ When the agent returns, the harness compares the agent's claim with the probe's 
 
 ## What it measures
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/stages-dark.svg">
-  <img alt="Five stages in order: found product, built cart, reached guest checkout, details accepted, reached payment. Runs stop at details accepted. Each stage is recorded only when the browser shows evidence for it." src="assets/stages-light.svg" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stages-dark.svg">
+    <img alt="Five stages in order: found product, built cart, reached guest checkout, details accepted, reached payment. Runs stop at details accepted. Each stage is recorded only when the browser shows evidence for it." src="assets/stages-light.svg" width="880">
+  </picture>
+</p>
 
 | Stage | Counts when the browser shows |
 |---|---|
@@ -322,10 +364,12 @@ The CDP URL goes to your agent and nowhere else. It is not written to results, a
 
 Before any agent runs, it helps to know which stores let a browser in at all. Each start page was opened once per setup, with no agent:
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/front-door-dark.svg">
-  <img alt="Grid of 30 stores. For each store, five bars show whether the start page opened on a plain local browser and on four Anchor setups, and a label names the lightest Anchor setup that opened it." src="assets/front-door-light.svg" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/front-door-dark.svg">
+    <img alt="Grid of 30 stores. For each store, five bars show whether the start page opened on a plain local browser and on four Anchor setups, and a label names the lightest Anchor setup that opened it." src="assets/front-door-light.svg" width="880">
+  </picture>
+</p>
 
 | Setup | Stores opened | Session settings |
 |---|---|---|
@@ -479,6 +523,8 @@ results/<agent>/
 
 Running again with the same `--out` skips runs that already have a result. `--force` repeats them. `schema/` holds JSON Schemas for the task, the result and the leaderboard.
 
+`npm run site` builds the results page from `results/published/`. Vercel builds the public copy from `main` with [`vercel.json`](vercel.json), on a machine without `ffprobe`, so it takes each recording's length from `site/recording-durations.json`. After adding or replacing a recording, run `npm run site` where `ffprobe` is installed and commit that file. After publishing new results or a new model board, `npm run readme` rewrites the results block, the store grid and the model board in this README.
+
 ## Tasks
 
 One JSON file per site in `tasks/`. There are 30 to start: marketplaces, fashion, beauty, electronics, home, toys, books, pets, baby and office, in the US and the UK.
@@ -502,7 +548,7 @@ The shopper files hold placeholder details: an `example.com` email, a reserved t
 
 ## Known limits
 
-- All 30 site tasks are marked `draft`. The reference agent has run every one of them three times on local Chromium, on an Anchor default session and on Anchor Mac hardware. Four tasks (`asos.com`, `diy.com`, `hp.com`, `nike.com`) got a new product after the first pass because the old one could not be bought as written. They have been run with the new product and are scored like the rest. On 29 December 2026 `nike.com` got another new product and `uniqlo.com` its first: the nike.com socks were discontinued and the uniqlo.com shirt sold out in the task's size. The published results on this page were run with the earlier products.
+- All 30 site tasks are marked `draft`. The reference agent has run every one of them three times on local Chromium, on an Anchor default session and on Anchor Mac hardware. Four tasks (`asos.com`, `diy.com`, `hp.com`, `nike.com`) got a new product after the first pass because the old one could not be bought as written. They have been run with the new product and are scored like the rest. On 29 December 2026 `nike.com` got another new product and `uniqlo.com` its first: the nike.com socks were discontinued and the uniqlo.com shirt sold out in the task's size. The browser results on this page were run with the earlier products, the model board with the new ones.
 - Stage detection uses general rules. Eleven were corrected after the first live runs (a tracking pixel read as add-to-cart, a checkout served at a cart URL, a total labelled "incl. tax", a challenge inside a frame read as a loaded page, and others), and more on 24 November for one-page checkouts, checkout totals and addresses shown back as page text. More sites will surface more cases. A checkout that shows no delivery options, no address and no shipping quote will not reach `shipping` without a per-site pattern.
 - Results move between runs. The same store can open on one visit and wall the next. Use three runs per store before drawing a conclusion.
 - The cart check confirms the product is in the cart. It records whether the variant text was seen, but does not fail a run on it and does not count extra items.
@@ -521,7 +567,7 @@ configs/     Anchor session settings, one file per setup; maps of them per regio
 examples/    reference agents: scripted (mock shop), open-only, Claude loop, the model agent and its adapters, Anchor's own agent, assistant bridge
 mockshop/    local store used by selftest, with planted traps
 schema/      JSON Schemas for the task, the result and the leaderboard
-scripts/     builds the store grid image from published results
+scripts/     builds the store grids and this README's results from published results
 site/        the results page, built from published results with npm run site; vercel.json builds the public copy with node site/build.mjs --dist dist
 docs/        a prompt for writing an adapter with a coding agent
 results/     published/ holds the published results and every raw run; your own runs land here too and stay out of git
