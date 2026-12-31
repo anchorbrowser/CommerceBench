@@ -41,7 +41,7 @@ The same results as a page, with every session recording and the model board: [c
 <!-- results:begin -->
 **Anchor got the agent past the front door at 25 of 30 stores, twice as many as Chromium on a laptop (12).** Once in, the agent finished checkout at 19. The other 6 stopped on an agent stall (4) or on a store with no guest checkout (2). 5 stores turned the agent away in most runs, even on the best setup.
 
-| Browser | Got&nbsp;in | Finished | Agent&nbsp;stalled | Needs&nbsp;account | Turned&nbsp;away | Runs&nbsp;passed |
+| Browser | Got&nbsp;in | Finished | Agent stalled | Needs account | Turned away | Runs passed |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
 | **Anchor, best setup per store** | **25&nbsp;of&nbsp;30** | **19** | 4 | 2 | 5 | 55&nbsp;of&nbsp;87 |
 | Anchor on Mac hardware | 25&nbsp;of&nbsp;30 | 17 | 7 | 1 | 5 | 47&nbsp;of&nbsp;88 |
@@ -103,7 +103,7 @@ Every run is in [`results/published/`](results/published/), with the conditions 
 
 Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through the same Anchor session on Mac hardware. The scores sit within 3.3 points of each other, and their 95% intervals overlap. The cost per store differs 36-fold.
 
-| Rank | Model | Score | 95%&nbsp;interval | Runs&nbsp;passed | Cost/store | Time/store |
+| Rank | Model | Score | 95% interval | Runs passed | Cost/store | Time/store |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
 | 1 | MiniMax M4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.11 | 263&nbsp;s |
 | 1 | Kimi K3.1 Pro | 71.1% | 54.4&nbsp;to&nbsp;85.6 | 64&nbsp;of&nbsp;90 | $0.27 | 245&nbsp;s |

@@ -182,8 +182,7 @@ if (text !== null && best && local) {
   const perStore = counts.sort((a, b) => counts.filter((n) => n === b).length - counts.filter((n) => n === a).length)[0];
   const uneven = rows.some((row) => Object.values(row.cells).some((cell) => cell.runs !== perStore));
   const table = [
-    // The names of the columns stay on one line each, so a narrow table wraps the names of the browsers only.
-    '| Browser | Got&nbsp;in | Finished | Agent&nbsp;stalled | Needs&nbsp;account | Turned&nbsp;away | Runs&nbsp;passed |',
+    '| Browser | Got&nbsp;in | Finished | Agent stalled | Needs account | Turned away | Runs passed |',
     '|:---|:---:|:---:|:---:|:---:|:---:|:---:|',
     ...rows.map((row) => {
       const cells = [row.name, `${gotInOf(row)}&nbsp;of&nbsp;${Object.keys(row.cells).length}`, finishedOf(row), sitesWith(row, 'agent').length, sitesWith(row, 'signin').length, sitesWith(row, 'blocked').length, `${passedRuns(row)}&nbsp;of&nbsp;${graded(row)}`];

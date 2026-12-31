@@ -607,8 +607,8 @@ export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repo
 
 /** A cell of a Markdown table. A bar in a name would end the cell. */
 const mdCell = (text) => text.replace(/\|/g, '\\|');
-/** A number with its unit, or a column's name: kept on one line, so a narrow table wraps the model names only. */
-const whole = (text) => text.replace(/ /g, '&nbsp;');
+/** A number with its unit stays on one line. A table too wide for its place then wraps names, not numbers. */
+const unbroken = (text) => text.replace(/ /g, '&nbsp;');
 
 /**
  * The board as the README shows it, in the words of the page: the heading, what was held still, the table, and
@@ -625,17 +625,17 @@ export function readmeModels(file, { sessionConfig, page, folder }) {
   const browser = browserOf(rows, sessionConfig);
   const found = findings(rows, (row) => row.label);
   const intervals = rows.some((row) => row.ci95);
-  const head = ['Rank', 'Model', 'Score', ...(intervals ? ['95% interval'] : []), 'Runs passed', 'Cost/store', 'Time/store'].map(whole);
+  const head = ['Rank', 'Model', 'Score', ...(intervals ? ['95% interval'] : []), 'Runs passed', 'Cost/store', 'Time/store'];
   const lines = rows.map((row) => {
     const gap = row.ranked ? (row.open > 0 ? ` (${plural(row.open, 'run')} not graded)` : '') : ' (not ranked)';
     return [
       String(row.rank ?? ''),
       `${mdCell(row.label)}${gap}`,
       `${round1(row.score)}%`,
-      ...(intervals ? [row.ci95 ? whole(`${round1(row.ci95[0])} to ${round1(row.ci95[1])}`) : ''] : []),
-      whole(`${row.passed} of ${row.graded}`),
+      ...(intervals ? [row.ci95 ? unbroken(`${round1(row.ci95[0])} to ${round1(row.ci95[1])}`) : ''] : []),
+      unbroken(`${row.passed} of ${row.graded}`),
       row.cost > 0 ? money(row.cost) : 'n/a',
-      row.seconds > 0 ? whole(`${Math.round(row.seconds)} s`) : 'n/a',
+      row.seconds > 0 ? unbroken(`${Math.round(row.seconds)} s`) : 'n/a',
     ];
   });
   const table = [head, head.map((_, column) => (column === 1 ? ':---' : ':---:')), ...lines].map((line) => `| ${line.join(' | ')} |`).join('\n');
