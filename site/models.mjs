@@ -1,6 +1,25 @@
 // The "Models" section: the browser held still, the model changed. It is drawn from
 // results/published/models/board.json, the file the board command writes, and it is left
-// out of the page when that file is not there.
+// out of the page when that file is not there. The README shows the same board as a table.
+import fs from 'node:fs';
+import path from 'node:path';
+
+/** The published board, or null while none is published. `published` is the folder results/published. */
+export function publishedBoard(published) {
+  const file = path.join(published, 'models/board.json');
+  if (!fs.existsSync(file)) return null;
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`results/published/models/board.json is not valid JSON: ${error.message}`);
+  }
+}
+
+/** The board names each session settings file by its file name. This says what is in the ones the repository has. */
+export const sessionConfigIn = (repo) => (name) => {
+  const file = path.join(repo, 'configs/anchor', path.basename(name));
+  return fs.existsSync(file) ? { path: `configs/anchor/${path.basename(name)}`, hardware: JSON.parse(fs.readFileSync(file, 'utf8')).session?.hardware ?? null } : null;
+};
 
 const X_TICKS = [0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 2, 5, 10, 20, 50];
 const round1 = (value) => (Math.round(value * 10) / 10).toFixed(1).replace(/\.0$/, '');
@@ -88,19 +107,19 @@ function readBoard(board) {
 }
 
 /** The section says every row ran in one browser, so a board that mixes setups is refused. */
-function browserOf(rows, sessionConfig, esc) {
+function browserOf(rows, sessionConfig) {
   // A row with every store graded lists every settings file the runs used. A row with gaps may list fewer.
   const base = (rows.find((row) => row.ranked) ?? rows[0]).configs;
   const same = rows.every((row) => row.browser === rows[0].browser && (row.ranked ? row.configs.join() === base.join() : row.configs.every((config) => base.includes(config))));
   if (!same || rows[0].browser.includes('+')) {
     throw new Error(`The model board compares models in one browser setup, and its rows ran in more than one: ${rows.map((row) => `${row.label} in ${row.browser} ${row.configs.join(' ')}`).join('; ')}.`);
   }
-  if (rows[0].browser !== 'anchor') return { name: Object.hasOwn(BROWSERS, rows[0].browser) ? BROWSERS[rows[0].browser] : 'the same browser', settings: '' };
+  if (rows[0].browser !== 'anchor') return { name: Object.hasOwn(BROWSERS, rows[0].browser) ? BROWSERS[rows[0].browser] : 'the same browser', paths: [] };
   const files = base.map(sessionConfig);
   const known = files.length > 0 && files.every(Boolean);
   return {
     name: known && files.every((file) => file.hardware === 'mac') ? 'the same Anchor session on Mac hardware' : 'the same Anchor browser session',
-    settings: known ? ` The session settings are in ${list(files.map((file) => `<code>${esc(file.path)}</code>`))}.` : '',
+    paths: known ? files.map((file) => file.path) : [],
   };
 }
 
@@ -499,18 +518,23 @@ ${body}
 }
 
 /** Returns the section's HTML, or an empty string when there is no board to show. */
-export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repoUrl }) {
-  if (!file) return '';
-  const board = readBoard(file);
-  const { rows, runs, tasks } = board;
-  if (rows.length === 0) return '';
-  const browser = browserOf(rows, sessionConfig, esc);
-  const marks = vendorMarks(rows, vendorIcon, esc);
+/** When the runs of a board were made: one day, or the first day to the last. */
+function datesOf(rows) {
   const started = rows.map((row) => row.started).filter(Boolean).sort()[0];
   const ended = rows.map((row) => row.ended).filter(Boolean).sort().at(-1);
-  const dates = started && ended ? (day(started) === day(ended) ? day(started) : `${day(started)} to ${day(ended)}`) : '';
-  const meta = [plural(rows.length, 'model'), plural(tasks.length, 'store'), `${runs === 1 ? 'one run' : `${runs} runs`} per store`, dates].filter(Boolean).map((fact) => `<span>${fact}</span>`).join('');
+  if (!started || !ended) return '';
+  return day(started) === day(ended) ? day(started) : `${day(started)} to ${day(ended)}`;
+}
 
+/** What the board covers, in the few words that stand over it. */
+const coverage = ({ rows, runs, tasks }) =>
+  [plural(rows.length, 'model'), plural(tasks.length, 'store'), `${runs === 1 ? 'one run' : `${runs} runs`} per store`, datesOf(rows)].filter(Boolean);
+
+/**
+ * What the rows say together, as the sentences that follow the lead: how far apart the scores are, how far
+ * apart the costs, and which rows are not ranked. `name` writes a model's name for the place the sentences go to.
+ */
+function findings(rows, name) {
   // Scores compare only when they cover the same stores, so the findings are read from the ranked rows.
   const ranked = rows.filter((row) => row.ranked);
   const unranked = rows.filter((row) => !row.ranked);
@@ -523,24 +547,51 @@ export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repo
   const spread = costs.length > 1 ? Math.round(Math.max(...costs) / Math.min(...costs)) : 0;
   const price = spread > 1 ? ` The cost per store differs ${spread}-fold.` : '';
   const held = unranked.length
-    ? ` ${list(unranked.map((row) => esc(row.label)))} ${unranked.length === 1 ? 'is listed last without a rank: its score does' : 'are listed last without a rank: their scores do'} not cover every store.`
+    ? ` ${list(unranked.map(name))} ${unranked.length === 1 ? 'is listed last without a rank: its score does' : 'are listed last without a rank: their scores do'} not cover every store.`
     : '';
+  return { ranked, scores, text: `${close}${price}${held}` };
+}
 
+/** What stands first under the heading, on the page and in the README. */
+const lead = (browser, found) =>
+  `Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through ${browser}.${found}`;
+
+/** How the numbers were measured: a name and what to know about it, in plain sentences. */
+function measured(board, { ranked, scores }) {
+  const { runs, tasks } = board;
   const tries = runs * tasks.length;
   const rate = board.rateDate ? ` at list prices read on ${day(board.rateDate)}` : '';
   const shared = new Set(scores).size < scores.length ? ` Models on the same score share a rank${ranked.every((row) => row.cost > 0) ? ' and are listed by cost, lowest first' : ''}.` : '';
-  const method = [
+  return [
     ['Score', `${runs === 1 ? 'The share of stores passed in one run, so a single try decides each store.' : `The share of stores passed, averaged over the ${runs} runs.`}${shared}`],
     ['Interval', runs === 1 ? '95%, over stores.' : `95%, over stores, so ${tries} runs are not read as ${tries} independent tries.`],
     ['Cost', `Model tokens${rate}, with cached and uncached input priced apart. Browser time is not in it.`],
     ['Time', 'From the agent getting the task to its answer.'],
     ['What counts', 'Failed runs count in score, cost and time. Runs the harness could not grade are left out.'],
-    ['Data', `${browser.settings.trim()} <a href="${esc(repoUrl)}/tree/main/results/published/models">The table behind this section is in the repository.</a> Its run rows and recordings are not: these runs gave the stores shopper details they can verify.`.trim()],
+  ];
+}
+
+/** Why the board's run rows are not in the repository, on the page and in the README. */
+const ROWS_NOTE = 'Its run rows and recordings are not: these runs gave the stores shopper details they can verify.';
+
+export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repoUrl }) {
+  if (!file) return '';
+  const board = readBoard(file);
+  const { rows } = board;
+  if (rows.length === 0) return '';
+  const browser = browserOf(rows, sessionConfig);
+  const marks = vendorMarks(rows, vendorIcon, esc);
+  const meta = coverage(board).map((fact) => `<span>${fact}</span>`).join('');
+  const found = findings(rows, (row) => esc(row.label));
+  const settings = browser.paths.length ? `The session settings are in ${list(browser.paths.map((path) => `<code>${esc(path)}</code>`))}.` : '';
+  const method = [
+    ...measured(board, found),
+    ['Data', `${settings} <a href="${esc(repoUrl)}/tree/main/results/published/models">The table behind this section is in the repository.</a> ${ROWS_NOTE}`.trim()],
   ];
   const drawn = plot(rows, marks, esc);
   return `<section id="models" class="panel">
   ${marks.defs}
-  <div class="panel-head"><p class="eyebrow">${meta}</p><h2>Same browser, ${inWords(rows.length)} ${rows.length === 1 ? 'model' : 'models'}: who finishes checkout, and at what cost?</h2><p>Here the browser stays the same and the model changes. Every model drove the same agent, with the same prompt, tools and limits, through ${browser.name}.${close}${price}${held}</p></div>
+  <div class="panel-head"><p class="eyebrow">${meta}</p><h2>Same browser, ${inWords(rows.length)} ${rows.length === 1 ? 'model' : 'models'}: who finishes checkout, and at what cost?</h2><p>${lead(browser.name, found.text)}</p></div>
   <div class="m-card">
   ${picks(rows, marks, esc)}
   <div class="m-main${drawn.html ? '' : ' m-solo'}">
@@ -551,4 +602,59 @@ export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repo
   ${storeGrid(board, marks, esc, logo)}
   <details class="m-method" open><summary>How this was measured</summary><dl>${method.map(([term, text]) => `<div><dt>${term}</dt><dd>${text}</dd></div>`).join('')}</dl></details>
 </section>`;
+}
+
+
+/** A cell of a Markdown table. A bar in a name would end the cell. */
+const mdCell = (text) => text.replace(/\|/g, '\\|');
+/** A name, or a number with its unit, stays on one line. A table too wide for its place then wraps the names of its columns. */
+const unbroken = (text) => text.replace(/ /g, '&nbsp;');
+
+/**
+ * The board as the README shows it, in the words of the page: the heading, what was held still, the table, and
+ * how the numbers were measured. Empty when there is no board row to show.
+ *
+ * `page` is the address of the Models section on the results page and `folder` the board's folder in the
+ * repository.
+ */
+export function readmeModels(file, { sessionConfig, page, folder }) {
+  if (!file) return '';
+  const board = readBoard(file);
+  const { rows } = board;
+  if (rows.length === 0) return '';
+  const browser = browserOf(rows, sessionConfig);
+  const found = findings(rows, (row) => row.label);
+  const intervals = rows.some((row) => row.ci95);
+  const head = ['Rank', 'Model', 'Score', ...(intervals ? ['95% interval'] : []), 'Runs passed', 'Cost/store', 'Time/store'];
+  const lines = rows.map((row) => {
+    const gap = row.ranked ? (row.open > 0 ? ` (${plural(row.open, 'run')} not graded)` : '') : ' (not ranked)';
+    return [
+      String(row.rank ?? ''),
+      `${unbroken(mdCell(row.label))}${gap}`,
+      `${round1(row.score)}%`,
+      ...(intervals ? [row.ci95 ? unbroken(`${round1(row.ci95[0])} to ${round1(row.ci95[1])}`) : ''] : []),
+      unbroken(`${row.passed} of ${row.graded}`),
+      row.cost > 0 ? money(row.cost) : 'n/a',
+      row.seconds > 0 ? unbroken(`${Math.round(row.seconds)} s`) : 'n/a',
+    ];
+  });
+  const table = [head, head.map((_, column) => (column === 1 ? ':---' : ':---:')), ...lines].map((line) => `| ${line.join(' | ')} |`).join('\n');
+  const settings = browser.paths.length ? `The session settings are in ${list(browser.paths.map((path) => `[\`${path}\`](${path})`))}. ` : '';
+  const facts = [...measured(board, found), ['Data', `${settings}The table behind this board is in [\`${folder}\`](${folder}). ${ROWS_NOTE}`]];
+  return [
+    `### Same browser, ${inWords(rows.length)} ${rows.length === 1 ? 'model' : 'models'}`,
+    '',
+    lead(browser.name, found.text),
+    '',
+    table,
+    '',
+    `${capital(coverage(board).join(', '))}. The plot of score against cost and time, and the grid of which model passed which store, are on the [results page](${page}).`,
+    '',
+    '<details>',
+    '<summary>How this was measured</summary>',
+    '',
+    ...facts.map(([term, text]) => `- **${term}.** ${text}`),
+    '',
+    '</details>',
+  ].join('\n');
 }

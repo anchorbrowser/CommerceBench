@@ -1,10 +1,32 @@
+// Writes what the README shows of the published results: the store grid in assets/results-light.svg and
+// assets/results-dark.svg, the results block and the model board. Run it after new results or a new board are
+// published. With --check it writes nothing and fails when one of them is behind what is published.
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { publishedBoard, readmeModels, sessionConfigIn } from '../site/models.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const published = path.join(root, 'results/published');
 const readme = path.join(root, 'README.md');
+const SITE_URL = 'https://commerce.assistantanalysis.com';
+const check = process.argv.includes('--check');
+const stale = [];
+/** Writes a file, or with --check notes that it is not what would be written. */
+function put(file, text) {
+  if (!check) {
+    fs.writeFileSync(file, text);
+    console.log(`wrote ${path.relative(root, file)}`);
+  } else if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+    stale.push(path.relative(root, file));
+  }
+}
+/** Puts the text between the two marks of a block. The README has to carry both marks. */
+function fill(text, block, body) {
+  const pattern = new RegExp(`<!-- ${block}:begin -->[\\s\\S]*?<!-- ${block}:end -->`);
+  if (!pattern.test(text)) throw new Error(`README.md needs the marks ${block}:begin and ${block}:end`);
+  return text.replace(pattern, () => `<!-- ${block}:begin -->\n${body ? `${body}\n` : ''}<!-- ${block}:end -->`);
+}
 const ROWS = [
   { file: 'runs-anchor-best.jsonl', label: 'Best', name: 'Anchor, best setup per store', short: 'the best setup per store' },
   { file: 'runs-anchor-mac.jsonl', label: 'Mac', name: 'Anchor on Mac hardware', short: 'Mac hardware' },
@@ -130,11 +152,7 @@ ${legend}
 `;
 }
 
-for (const theme of Object.keys(THEMES)) {
-  const file = path.join(root, 'assets', `results-${theme}.svg`);
-  fs.writeFileSync(file, render(theme));
-  console.log(`wrote ${path.relative(root, file)}`);
-}
+for (const theme of Object.keys(THEMES)) put(path.join(root, 'assets', `results-${theme}.svg`), render(theme));
 
 const sitesWith = (row, ending) => stores.filter((site) => row.cells[site]?.ending === ending);
 const list = (sites) => {
@@ -143,7 +161,8 @@ const list = (sites) => {
 };
 const graded = (row) => row.runs.filter((run) => run.outcome !== 'harness_error').length;
 const passedRuns = (row) => row.runs.filter((run) => run.pass).length;
-for (const row of rows) {
+// What each browser's row adds up to, for reading beside the README. Left out of a check, which only answers yes or no.
+for (const row of check ? [] : rows) {
   console.log(
     `${row.label}: finished ${sitesWith(row, 'finished').length} of ${Object.keys(row.cells).length}, runs passed ${passedRuns(row)} of ${graded(row)} graded, turned away ${sitesWith(row, 'blocked').length} (${sitesWith(row, 'blocked').join(', ')}), needs an account ${sitesWith(row, 'signin').length}, agent did not finish ${sitesWith(row, 'agent').length}`
   );
@@ -152,7 +171,8 @@ for (const row of rows) {
 const byLabel = Object.fromEntries(rows.map((row) => [row.label, row]));
 const best = byLabel.Best;
 const local = byLabel.Local;
-if (best && local && fs.existsSync(readme)) {
+let text = fs.existsSync(readme) ? fs.readFileSync(readme, 'utf8') : null;
+if (text !== null && best && local) {
   const picks = JSON.parse(fs.readFileSync(path.join(published, 'best-setup.json'), 'utf8')).stores;
   const index = JSON.parse(fs.readFileSync(path.join(published, 'index.json'), 'utf8'));
   const finishedOf = (row) => sitesWith(row, 'finished').length;
@@ -162,10 +182,11 @@ if (best && local && fs.existsSync(readme)) {
   const perStore = counts.sort((a, b) => counts.filter((n) => n === b).length - counts.filter((n) => n === a).length)[0];
   const uneven = rows.some((row) => Object.values(row.cells).some((cell) => cell.runs !== perStore));
   const table = [
-    '| Browser | Got&nbsp;in | Finished | Agent stalled<br><sub>agent\'s job</sub> | Needs account<br><sub>store policy</sub> | Turned away | Runs passed |',
+    '| Browser | Got&nbsp;in | Finished | Agent stalled | Needs account | Turned away | Runs passed |',
     '|:---|:---:|:---:|:---:|:---:|:---:|:---:|',
     ...rows.map((row) => {
-      const cells = [row.name, `${gotInOf(row)}&nbsp;of&nbsp;${Object.keys(row.cells).length}`, finishedOf(row), sitesWith(row, 'agent').length, sitesWith(row, 'signin').length, sitesWith(row, 'blocked').length, `${passedRuns(row)}&nbsp;of&nbsp;${graded(row)}`];
+      // A name stays on one line, so a table too wide for its place wraps the names of its columns and nothing else.
+      const cells = [row.name.replaceAll(' ', '&nbsp;'), `${gotInOf(row)}&nbsp;of&nbsp;${Object.keys(row.cells).length}`, finishedOf(row), sitesWith(row, 'agent').length, sitesWith(row, 'signin').length, sitesWith(row, 'blocked').length, `${passedRuns(row)}&nbsp;of&nbsp;${graded(row)}`];
       return `| ${row === best ? cells.map((cell, i) => (i < 3 ? `**${cell}**` : cell)).join(' | ') : cells.join(' | ')} |`;
     }),
   ].join('\n');
@@ -220,12 +241,14 @@ ${lead}
 
 ${table}
 
-<sub>${stores.length} stores, ${perStore} runs per store on each browser${uneven ? ', a few stores fewer' : ''}. A store counts as got in unless it was turned away. A store counts as finished when more than half of its graded runs pass. Runs where the harness itself failed (\`harness_error\`) are not graded. "Turned away" means the agent never reached a product page, or a bot wall or error page ended most runs. Best setup per store takes, for each store, the Anchor setup with the most passing runs. On a tie it takes the setup whose runs got furthest, then the lightest. It is picked after the runs, so read it as a guide to which setup to use for a store, not as one fixed configuration.</sub>
+${stores.length} stores, ${perStore} runs per store on each browser${uneven ? ', a few stores fewer' : ''}. A store counts as got in unless it was turned away. A store counts as finished when more than half of its graded runs pass. Runs where the harness itself failed (\`harness_error\`) are not graded. "Turned away" means the agent never reached a product page, or a bot wall or error page ended most runs. Best setup per store takes, for each store, the Anchor setup with the most passing runs. On a tie it takes the setup whose runs got furthest, then the lightest. It is picked after the runs, so read it as a guide to which setup to use for a store, not as one fixed configuration.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.svg">
-  <img alt="Grid of ${stores.length} stores. Each store has ${rows.length} rows of five bars, one row per browser (${rows.map((row) => row.name).join(', ')}), showing how far the reference agent got: product, cart, checkout, shipping details accepted, payment page. Green rows finished the task." src="assets/results-light.svg" width="880">
-</picture>
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/results-dark.svg">
+    <img alt="Grid of ${stores.length} stores. Each store has ${rows.length} rows of five bars, one row per browser (${rows.map((row) => row.name).join(', ')}), showing how far the reference agent got: product, cart, checkout, shipping details accepted, payment page. Green rows finished the task." src="assets/results-light.svg" width="880">
+  </picture>
+</p>
 
 What stands out:
 
@@ -246,9 +269,16 @@ npm run bench -- run --agent examples/agents/llm-claude.json --browser anchor --
 \`\`\`
 ` : ''}<!-- results:end -->`;
 
-  const current = fs.readFileSync(readme, 'utf8');
   const pattern = /<!-- results:begin -->[\s\S]*?<!-- results:end -->/;
-  if (!pattern.test(current)) throw new Error('README.md has no results:begin and results:end markers');
-  fs.writeFileSync(readme, current.replace(pattern, () => block));
-  console.log('wrote README.md results block');
+  if (!pattern.test(text)) throw new Error('README.md has no results:begin and results:end markers');
+  text = text.replace(pattern, () => block);
+}
+if (text !== null) {
+  // The model board stands under the browser results, in the words of the results page.
+  const board = readmeModels(publishedBoard(published), { sessionConfig: sessionConfigIn(root), page: `${SITE_URL}/#models`, folder: 'results/published/models/' });
+  put(readme, fill(text, 'models', board));
+}
+if (stale.length) {
+  console.error(`Behind the published results: ${stale.join(', ')}. Run "node scripts/results-matrix.mjs" and commit what it wrote.`);
+  process.exit(1);
 }

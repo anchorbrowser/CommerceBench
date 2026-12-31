@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { day, modelsSection } from './models.mjs';
+import { day, modelsSection, publishedBoard, sessionConfigIn } from './models.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, '..');
@@ -303,26 +303,14 @@ function causes() {
 
 const clips = recordingList();
 // The model board is published apart from the browser results, and the page has no section for it until it is.
-function modelBoard() {
-  if (!fs.existsSync(path.join(published, 'models/board.json'))) return null;
-  try {
-    return readJson('models/board.json');
-  } catch (error) {
-    throw new Error(`results/published/models/board.json is not valid JSON: ${error.message}`);
-  }
-}
-// The board names each session settings file by its file name. The page says what is in the ones this repository has.
-const sessionConfig = (name) => {
-  const file = path.join(repo, 'configs/anchor', path.basename(name));
-  return fs.existsSync(file) ? { path: `configs/anchor/${path.basename(name)}`, hardware: JSON.parse(fs.readFileSync(file, 'utf8')).session?.hardware ?? null } : null;
-};
+const sessionConfig = sessionConfigIn(repo);
 // A vendor's mark is site/icons/vendors/<its name in lower case letters and digits>.svg, when this repository has
 // one. The marks are kept apart from the page's own icons, so a vendor is never drawn with one of those.
 const vendorIcon = (vendor) => {
   const file = path.join(here, 'icons', 'vendors', `${vendor.toLowerCase().replace(/[^a-z0-9]/g, '')}.svg`);
   return fs.existsSync(file) ? (fs.readFileSync(file, 'utf8').match(/<path[^>]*>/g) ?? []).join('') || null : null;
 };
-const models = modelsSection(modelBoard(), { esc, logo, sessionConfig, vendorIcon, repoUrl: REPO_URL });
+const models = modelsSection(publishedBoard(published), { esc, logo, sessionConfig, vendorIcon, repoUrl: REPO_URL });
 const promptDoc = fs.readFileSync(path.join(repo, 'docs/adapter-prompt.md'), 'utf8');
 const promptBody = promptDoc.split('```text\n')[1].split('\n```')[0];
 const agentPrompt = `First clone ${REPO_URL} next to my agent's code, then run "npm install" and "npx playwright install chromium" in it.\n\n${promptBody}`;
