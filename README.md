@@ -401,6 +401,26 @@ Four rules sit behind those numbers:
 - **Nothing is averaged across models or tasks to fill a gap.** A model with missing or excluded runs is marked incomplete, with the counts. If one of its stores has no graded run at all, its score covers fewer stores than the other rows, so it is not ranked against them.
 - **One row is one model.** `board` stops when a label holds runs of two models, or when the models file gives a label to another model than its runs used. When a store and run number appear more than once, the run that started last stands.
 
+### Run Anchor's own agent
+
+[`examples/anchor-agent.ts`](examples/anchor-agent.ts) does not drive the page itself. It hands the task to Anchor's agent through [`perform-web-task`](https://docs.anchorbrowser.io/agentic-browser-control/ai-task-completion), with the id of the session the harness opened. The agent then works in the browser the probe is watching, and the run is graded like any other. The model runs on Anchor's side, so this needs `ANCHORBROWSER_API_KEY` and no model key.
+
+```sh
+export ANCHORBROWSER_API_KEY=...
+COMMERCE_BENCH_MODEL=anchor-gpt-6.3-astra npm run bench -- run --agent examples/agents/anchor.json --label anchor-gpt-6.3-astra \
+  --browser anchor --anchor-configs configs/boards/mac.json --runs 3 --concurrency 2 --deadline 1800 --out results/anchor/anchor-gpt-6.3-astra
+```
+
+`COMMERCE_BENCH_MODEL` names an entry of [`examples/anchor-models.json`](examples/anchor-models.json): the `provider` and `model` to ask Anchor for, and an `agent` when you want another of [Anchor's agents](https://docs.anchorbrowser.io/agentic-browser-control/ai-task-completion#agents) than its default. Without it, Anchor picks the agent and the model. Every entry in the file answered a task through the live API on 2026-12-30. Anchor did not have `claude-opus-5-6` that day, so the Claude entry is Claude Opus 4.8. `board` takes these runs as it takes the model agent's, with `--models examples/anchor-models.json`.
+
+What differs from the model agent:
+
+- **The agent gets the task and nothing else.** It is told the goal, the rules, the shopper and what to do at a bot wall in the words the model agent gets, and is asked to answer with the fields of the `finish` tool. How to read and drive the page is its own. `COMMERCE_BENCH_MAX_STEPS` (default 100) goes to Anchor as the step limit. The request carries no sampling settings.
+- **It runs in Anchor sessions only.** On `--browser local` or `cdp` there is no session to hand the task to, and the run is a `harness_error`.
+- **Anchor bills the run, per AI step.** A step costs $0.01 to $0.10 by the model's tier, on top of the session's time and proxy data ([pricing](https://docs.anchorbrowser.io/pricing)). The run row carries the steps and the tokens Anchor reported, as one input count and one output count. What a run cost is `credits_used` of its session, from `GET /v1/sessions/{id}` after the session ended. A board built with `--rates` prices the tokens at list prices, which is not what Anchor charged.
+- **What is left out and run again.** A task Anchor did not start, for example a model it does not have or an agent the account may not use, is an `agent_error` and so a `harness_error`. A task that ran and then stopped, out of steps or on an error, is a graded failure. What Anchor answered is kept in the run folder as `anchor-answer.json`.
+- **A session's own limits count as the run's limits.** When the session ends under the agent on its time limit or its credit limit, the run is a graded failure (`timeout`, `out_of_credit`). A cloud session lives 20 minutes unless its settings say otherwise, and a Mac session 60, so give the session a `timeout.max_duration` at least as long as `--deadline`. A session lost for any other reason is a `harness_error`.
+
 ## Two tracks
 
 **Observed.** The agent drives the harness browser and the probe watches. Use this for your own agent.
@@ -498,7 +518,7 @@ tasks/       one file per site
 shoppers/    placeholder shopper details per region
 agents/      agent file templates and the manual agent
 configs/     Anchor session settings, one file per setup; maps of them per region; list prices per model
-examples/    reference agents: scripted (mock shop), open-only, Claude loop, the model agent and its adapters, assistant bridge
+examples/    reference agents: scripted (mock shop), open-only, Claude loop, the model agent and its adapters, Anchor's own agent, assistant bridge
 mockshop/    local store used by selftest, with planted traps
 schema/      JSON Schemas for the task, the result and the leaderboard
 scripts/     builds the store grid image from published results

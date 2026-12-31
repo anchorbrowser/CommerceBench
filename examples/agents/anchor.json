@@ -1,0 +1,8 @@
+{
+  "name": "anchor-agent",
+  "track": "observed",
+  "adapter": "command",
+  "command": "node --disable-warning=ExperimentalWarning examples/anchor-agent.ts",
+  "cwd": "../..",
+  "notes": "Anchor's own agent through perform-web-task, in the session the harness opened. Needs --browser anchor and ANCHORBROWSER_API_KEY, and no model key: the model runs on Anchor's side. Set COMMERCE_BENCH_MODEL to an entry of examples/anchor-models.json and name the row with --label."
+}
