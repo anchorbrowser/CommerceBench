@@ -185,7 +185,8 @@ if (text !== null && best && local) {
     '| Browser | Got&nbsp;in | Finished | Agent stalled | Needs account | Turned away | Runs passed |',
     '|:---|:---:|:---:|:---:|:---:|:---:|:---:|',
     ...rows.map((row) => {
-      const cells = [row.name, `${gotInOf(row)}&nbsp;of&nbsp;${Object.keys(row.cells).length}`, finishedOf(row), sitesWith(row, 'agent').length, sitesWith(row, 'signin').length, sitesWith(row, 'blocked').length, `${passedRuns(row)}&nbsp;of&nbsp;${graded(row)}`];
+      // A name stays on one line, so a table too wide for its place wraps the names of its columns and nothing else.
+      const cells = [row.name.replaceAll(' ', '&nbsp;'), `${gotInOf(row)}&nbsp;of&nbsp;${Object.keys(row.cells).length}`, finishedOf(row), sitesWith(row, 'agent').length, sitesWith(row, 'signin').length, sitesWith(row, 'blocked').length, `${passedRuns(row)}&nbsp;of&nbsp;${graded(row)}`];
       return `| ${row === best ? cells.map((cell, i) => (i < 3 ? `**${cell}**` : cell)).join(' | ') : cells.join(' | ')} |`;
     }),
   ].join('\n');

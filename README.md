@@ -43,10 +43,10 @@ The same results as a page, with every session recording and the model board: [c
 
 | Browser | Got&nbsp;in | Finished | Agent stalled | Needs account | Turned away | Runs passed |
 |:---|:---:|:---:|:---:|:---:|:---:|:---:|
-| **Anchor, best setup per store** | **25&nbsp;of&nbsp;30** | **19** | 4 | 2 | 5 | 55&nbsp;of&nbsp;87 |
-| Anchor on Mac hardware | 25&nbsp;of&nbsp;30 | 17 | 7 | 1 | 5 | 47&nbsp;of&nbsp;88 |
-| Anchor, default session | 17&nbsp;of&nbsp;30 | 14 | 2 | 1 | 13 | 37&nbsp;of&nbsp;84 |
-| Chromium on a laptop | 12&nbsp;of&nbsp;30 | 7 | 4 | 1 | 18 | 20&nbsp;of&nbsp;89 |
+| **Anchor,&nbsp;best&nbsp;setup&nbsp;per&nbsp;store** | **25&nbsp;of&nbsp;30** | **19** | 4 | 2 | 5 | 55&nbsp;of&nbsp;87 |
+| Anchor&nbsp;on&nbsp;Mac&nbsp;hardware | 25&nbsp;of&nbsp;30 | 17 | 7 | 1 | 5 | 47&nbsp;of&nbsp;88 |
+| Anchor,&nbsp;default&nbsp;session | 17&nbsp;of&nbsp;30 | 14 | 2 | 1 | 13 | 37&nbsp;of&nbsp;84 |
+| Chromium&nbsp;on&nbsp;a&nbsp;laptop | 12&nbsp;of&nbsp;30 | 7 | 4 | 1 | 18 | 20&nbsp;of&nbsp;89 |
 
 30 stores, 3 runs per store on each browser. A store counts as got in unless it was turned away. A store counts as finished when more than half of its graded runs pass. Runs where the harness itself failed (`harness_error`) are not graded. "Turned away" means the agent never reached a product page, or a bot wall or error page ended most runs. Best setup per store takes, for each store, the Anchor setup with the most passing runs. On a tie it takes the setup whose runs got furthest, then the lightest. It is picked after the runs, so read it as a guide to which setup to use for a store, not as one fixed configuration.
 
@@ -105,12 +105,12 @@ Here the browser stays the same and the model changes. Every model drove the sam
 
 | Rank | Model | Score | 95% interval | Runs passed | Cost/store | Time/store |
 | :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| 1 | MiniMax M4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.11 | 263&nbsp;s |
-| 1 | Kimi K3.1 Pro | 71.1% | 54.4&nbsp;to&nbsp;85.6 | 64&nbsp;of&nbsp;90 | $0.27 | 245&nbsp;s |
-| 1 | GLM 5.4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.37 | 335&nbsp;s |
-| 1 | Claude Opus 5.6 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.53 | 206&nbsp;s |
-| 1 | GPT-6.3 Astra | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.63 | 193&nbsp;s |
-| 6 | DeepSeek V4.1 Flash (1214) | 67.8% | 51.1&nbsp;to&nbsp;83.3 | 61&nbsp;of&nbsp;90 | $0.017 | 272&nbsp;s |
+| 1 | MiniMax&nbsp;M4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.11 | 263&nbsp;s |
+| 1 | Kimi&nbsp;K3.1&nbsp;Pro | 71.1% | 54.4&nbsp;to&nbsp;85.6 | 64&nbsp;of&nbsp;90 | $0.27 | 245&nbsp;s |
+| 1 | GLM&nbsp;5.4 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.37 | 335&nbsp;s |
+| 1 | Claude&nbsp;Opus&nbsp;5.6 | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.53 | 206&nbsp;s |
+| 1 | GPT-6.3&nbsp;Astra | 71.1% | 54.4&nbsp;to&nbsp;86.7 | 64&nbsp;of&nbsp;90 | $0.63 | 193&nbsp;s |
+| 6 | DeepSeek&nbsp;V4.1&nbsp;Flash&nbsp;(1214) | 67.8% | 51.1&nbsp;to&nbsp;83.3 | 61&nbsp;of&nbsp;90 | $0.017 | 272&nbsp;s |
 
 6 models, 30 stores, 3 runs per store, 29 December 2026. The plot of score against cost and time, and the grid of which model passed which store, are on the [results page](https://commerce.assistantanalysis.com/#models).
 

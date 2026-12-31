@@ -607,7 +607,7 @@ export function modelsSection(file, { esc, logo, sessionConfig, vendorIcon, repo
 
 /** A cell of a Markdown table. A bar in a name would end the cell. */
 const mdCell = (text) => text.replace(/\|/g, '\\|');
-/** A number with its unit stays on one line. A table too wide for its place then wraps names, not numbers. */
+/** A name, or a number with its unit, stays on one line. A table too wide for its place then wraps the names of its columns. */
 const unbroken = (text) => text.replace(/ /g, '&nbsp;');
 
 /**
@@ -630,7 +630,7 @@ export function readmeModels(file, { sessionConfig, page, folder }) {
     const gap = row.ranked ? (row.open > 0 ? ` (${plural(row.open, 'run')} not graded)` : '') : ' (not ranked)';
     return [
       String(row.rank ?? ''),
-      `${mdCell(row.label)}${gap}`,
+      `${unbroken(mdCell(row.label))}${gap}`,
       `${round1(row.score)}%`,
       ...(intervals ? [row.ci95 ? unbroken(`${round1(row.ci95[0])} to ${round1(row.ci95[1])}`) : ''] : []),
       unbroken(`${row.passed} of ${row.graded}`),
